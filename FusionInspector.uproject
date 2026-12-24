@@ -1,0 +1,17 @@
+{
+	"FileVersion": 3,
+	"EngineAssociation": "4.27",
+	"Category": "",
+	"Description": "ISO 23150 fusion inspector: plays the fused BEV video and shows PMOI / RDI / CDI data of a clicked object",
+	"Modules": [
+		{
+			"Name": "FusionInspector",
+			"Type": "Runtime",
+			"LoadingPhase": "Default",
+			"AdditionalDependencies": [ "Engine" ]
+		}
+	],
+	"Plugins": [
+		{ "Name": "WmfMedia", "Enabled": true }
+	]
+}
