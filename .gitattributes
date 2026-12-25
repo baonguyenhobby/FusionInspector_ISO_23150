@@ -1,0 +1,3 @@
+# GitHub language statistics (Linguist): the app is C++ (Source/); Tools/ holds the
+# Python data-preparation scripts, so they are excluded from the language bar.
+Tools/** linguist-vendored
