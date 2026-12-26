@@ -39,7 +39,7 @@ CSI (critical success index) = TP / (TP + FP + FN). Accuracy is not reported bec
 
 Prerequisites: UE 4.27 (4.27.2 or later, which supports Visual Studio 2022) and Visual Studio 2022 with the "Game development with C++" workload. Developed and tested with Visual Studio Community 2022 17.14 (MSVC, Win64). VS 2019 should also work.
 
-If **Generate Visual Studio project files** produces a VS 2019 solution, add the following to `%APPDATA%\Unreal Engine\UnrealBuildTool\BuildConfiguration.xml`:
+If **Generate Visual Studio project files** (or the command line below) produces a VS 2019 solution, add the following to `%APPDATA%\Unreal Engine\UnrealBuildTool\BuildConfiguration.xml`:
 ```xml
 <?xml version="1.0" encoding="utf-8" ?>
 <Configuration xmlns="https://www.unrealengine.com/BuildConfiguration">
@@ -47,8 +47,17 @@ If **Generate Visual Studio project files** produces a VS 2019 solution, add the
 </Configuration>
 ```
 
-1. Right-click `FusionInspector.uproject` and choose **Generate Visual Studio project files**.
-2. Open `FusionInspector.sln`, pick **Development Editor / Win64**, and build.
+1. Generate the Visual Studio solution, in either of these ways:
+   - **Explorer:** right-click `FusionInspector.uproject` and choose **Generate Visual Studio project files**.
+   - **Command line** (when the right-click entry is missing, e.g. no Epic Games Launcher file association, or for scripts and CI). Run in a Command Prompt from the project folder, and adjust the engine path if UE 4.27 is installed elsewhere:
+     ```
+     "C:\Program Files\Epic Games\UE_4.27\Engine\Binaries\DotNET\UnrealBuildTool.exe" -projectfiles -project="%CD%\FusionInspector.uproject" -game -rocket -progress
+     ```
+     This produces the same `FusionInspector.sln` as the right-click entry. In PowerShell, use `"$PWD\FusionInspector.uproject"` instead of `%CD%` and put `&` before the quoted path.
+2. Open `FusionInspector.sln`, pick **Development Editor / Win64**, and build. To build without opening Visual Studio:
+   ```
+   "C:\Program Files\Epic Games\UE_4.27\Engine\Build\BatchFiles\Build.bat" FusionInspectorEditor Win64 Development -Project="%CD%\FusionInspector.uproject" -WaitMutex
+   ```
 3. Run it:
    ```
    "C:\Program Files\Epic Games\UE_4.27\Engine\Binaries\Win64\UE4Editor.exe" "<path>\FusionInspector.uproject" -game -windowed -ResX=1920 -ResY=1080
