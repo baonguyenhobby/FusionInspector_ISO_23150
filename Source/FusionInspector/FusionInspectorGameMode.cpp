@@ -3,6 +3,8 @@
 #include "FusionDataset.h"
 #include "SFusionInspector.h"
 #include "CalibDataset.h"
+#include "Scene3DData.h"
+#include "Fusion3DScene.h"
 #include "HAL/FileManager.h"
 #include "MediaPlayer.h"
 #include "FileMediaSource.h"
@@ -22,7 +24,7 @@
 
 AFusionInspectorGameMode::AFusionInspectorGameMode()
 {
-	DefaultPawnClass = nullptr;      // pure UI application: no pawn, no 3D scene
+	DefaultPawnClass = nullptr;      // UI application: no pawn; the 3D view uses its own scene-capture actor
 }
 
 void AFusionInspectorGameMode::BeginPlay()
@@ -108,8 +110,45 @@ void AFusionInspectorGameMode::BeginPlay()
 			UE_LOG(LogFusionInspector, Log, TEXT("No calibration data at %s (run Tools/export_calib.py): calibration tab hidden"), *CalibPath);
 		}
 
+		// 3D view: LiDAR sweeps, ground truth and sensor rig from <Project>/Data/Scene3D (or -Scene3D=<folder|json>).
+		// Without that file the 3D view still shows the fused objects and the detections of the data set.
+		FString ScenePath = TEXT("Scene3D");
+		FParse::Value(FCommandLine::Get(), TEXT("Scene3D="), ScenePath);
+		if (FPaths::IsRelative(ScenePath))
+		{
+			ScenePath = FPaths::Combine(FPaths::ProjectDir(), TEXT("Data"), ScenePath);
+		}
+		ScenePath = FPaths::ConvertRelativePathToFull(ScenePath);
+		if (IFileManager::Get().DirectoryExists(*ScenePath))
+		{
+			ScenePath = FPaths::Combine(ScenePath, TEXT("scene3d.json"));
+		}
+		TSharedPtr<FScene3DData> Scene3D;
+		if (FPaths::FileExists(ScenePath))
+		{
+			Scene3D = MakeShared<FScene3DData>();
+			FString SceneError;
+			if (!Scene3D->Load(ScenePath, SceneError))
+			{
+				UE_LOG(LogFusionInspector, Warning, TEXT("3D scene data not loaded: %s"), *SceneError);
+				Scene3D.Reset();
+			}
+		}
+		else
+		{
+			UE_LOG(LogFusionInspector, Log, TEXT("No 3D scene data at %s (run Tools/export_scene3d.py): 3D view without LiDAR / ground truth"), *ScenePath);
+		}
+		FActorSpawnParameters SpawnParams;
+		SpawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+		Scene3DActor = GetWorld()->SpawnActor<AFusion3DScene>(FVector::ZeroVector, FRotator::ZeroRotator, SpawnParams);
+		if (Scene3DActor)
+		{
+			Scene3DActor->SetData(Dataset, Scene3D);
+		}
+
 		Inspector = SNew(SFusionInspector).Dataset(Dataset).MediaPlayer(MediaPlayer).MediaTexture(MediaTexture).SampleQueue(SampleQueue)
-			.Calibration(Calib);
+			.Calibration(Calib)
+			.Scene3D(Scene3DActor);
 		RootWidget = Inspector;
 		MediaPlayer->OnSeekCompleted.AddDynamic(this, &AFusionInspectorGameMode::HandleSeekCompleted);
 	}

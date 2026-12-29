@@ -11,6 +11,7 @@ typedef TSharedPtr<FMediaTextureSampleQueue, ESPMode::ThreadSafe> FFusionSampleQ
 class FFusionDataset;
 class FCalibDataset;
 class SCalibrationView;
+class AFusion3DScene;
 class UMediaPlayer;
 class UMediaTexture;
 class SIsoTable;
@@ -35,6 +36,8 @@ public:
 	SLATE_ARGUMENT(FFusionSampleQueuePtr, SampleQueue)
 	/** Optional: online extrinsic calibration data (adds the "Extrinsic calibration" tab). */
 	SLATE_ARGUMENT(TSharedPtr<FCalibDataset>, Calibration)
+	/** Optional: the 3D scene actor (adds the "3D" and "Video + 3D" views of the left pane). */
+	SLATE_ARGUMENT(TWeakObjectPtr<AFusion3DScene>, Scene3D)
 	SLATE_END_ARGS()
 
 	void Construct(const FArguments& InArgs);
@@ -116,5 +119,10 @@ private:
 	TSharedPtr<FCalibDataset> Calib;
 	TSharedPtr<SCalibrationView> CalibView;
 	int32 CalibTab = INDEX_NONE;       // switcher index of the calibration tab
+
+	/** Left pane: 0 = video, 1 = 3D view, 2 = video + 3D view. */
+	int32 LeftMode = 0;
+	TWeakObjectPtr<AFusion3DScene> Scene3D;
+	void OnObjectPicked3D(int32 Id);
 	TArray<int32> GetChosenRows() const;
 };

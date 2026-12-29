@@ -4,6 +4,8 @@
 #include "SIsoTable.h"
 #include "SCalibrationView.h"
 #include "CalibDataset.h"
+#include "SFusion3DView.h"
+#include "Fusion3DScene.h"
 #include "MediaPlayer.h"
 #include "MediaTexture.h"
 #include "IMediaTextureSample.h"
@@ -60,6 +62,7 @@ void SFusionInspector::Construct(const FArguments& InArgs)
 	Player = InArgs._MediaPlayer;
 	SampleQueue = InArgs._SampleQueue;
 	Calib = InArgs._Calibration;
+	Scene3D = InArgs._Scene3D;
 
 	SAssignNew(PmoiTable, SIsoTable);
 	SAssignNew(HistoryTable, SIsoTable);
@@ -94,18 +97,62 @@ void SFusionInspector::Construct(const FArguments& InArgs)
 				SNew(SVerticalBox)
 				+ SVerticalBox::Slot().FillHeight(1.f)
 				[
-					SNew(SFusionVideoView)
-					.Dataset(Data)
-					.MediaTexture(InArgs._MediaTexture)
-					.Frame_Lambda([this]() { return CurrentFrame; })
-					.SelectedId_Lambda([this]() { return SelectedId; })
-					.ShowOverlay_Lambda([this]() { return !IsPlaying() && !IsSettling(); })
-					.OnVideoClicked(this, &SFusionInspector::OnVideoClicked)
-					.SelectedRows_Lambda([this]() { return GetChosenRows(); })
+					// Left pane: rendered BEV video, 3D view, or both (video on top)
+					SNew(SVerticalBox)
+					+ SVerticalBox::Slot().FillHeight(1.f)
+					[
+						SNew(SBox)
+						.Visibility_Lambda([this]() { return LeftMode == 1 ? EVisibility::Collapsed : EVisibility::Visible; })
+						[
+							SNew(SFusionVideoView)
+							.Dataset(Data)
+							.MediaTexture(InArgs._MediaTexture)
+							.Frame_Lambda([this]() { return CurrentFrame; })
+							.SelectedId_Lambda([this]() { return SelectedId; })
+							.ShowOverlay_Lambda([this]() { return !IsPlaying() && !IsSettling(); })
+							.OnVideoClicked(this, &SFusionInspector::OnVideoClicked)
+							.SelectedRows_Lambda([this]() { return GetChosenRows(); })
+						]
+					]
+					+ SVerticalBox::Slot().FillHeight(1.f).Padding(0.f, 4.f, 0.f, 0.f)
+					[
+						SNew(SBox)
+						.Visibility_Lambda([this]() { return LeftMode == 0 || !Scene3D.IsValid() ? EVisibility::Collapsed : EVisibility::Visible; })
+						[
+							SNew(SFusion3DView)
+							.Scene(Scene3D)
+							.Frame_Lambda([this]() { return CurrentFrame; })
+							.SelectedId_Lambda([this]() { return SelectedId; })
+							.WindowCycles_Lambda([this]() { return WindowCycles; })
+							.ChosenRows_Lambda([this]() { return GetChosenRows(); })
+							.OnObjectPicked(this, &SFusionInspector::OnObjectPicked3D)
+						]
+					]
 				]
 				+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 6.f, 0.f, 2.f)
 				[
 					SNew(SHorizontalBox)
+					+ SHorizontalBox::Slot().AutoWidth().Padding(2.f)
+					[
+						MakeTabButton([this]() { LeftMode = 0; }, LOCTEXT("ModeVideo", "Video"),
+							TAttribute<ECheckBoxState>::Create(TAttribute<ECheckBoxState>::FGetter::CreateLambda([this]() { return LeftMode == 0 ? ECheckBoxState::Checked : ECheckBoxState::Unchecked; })))
+					]
+					+ SHorizontalBox::Slot().AutoWidth().Padding(2.f)
+					[
+						SNew(SBox).Visibility_Lambda([this]() { return Scene3D.IsValid() ? EVisibility::Visible : EVisibility::Collapsed; })
+						[
+							MakeTabButton([this]() { LeftMode = 1; }, LOCTEXT("Mode3D", "3D"),
+								TAttribute<ECheckBoxState>::Create(TAttribute<ECheckBoxState>::FGetter::CreateLambda([this]() { return LeftMode == 1 ? ECheckBoxState::Checked : ECheckBoxState::Unchecked; })))
+						]
+					]
+					+ SHorizontalBox::Slot().AutoWidth().Padding(2.f, 2.f, 12.f, 2.f)
+					[
+						SNew(SBox).Visibility_Lambda([this]() { return Scene3D.IsValid() ? EVisibility::Visible : EVisibility::Collapsed; })
+						[
+							MakeTabButton([this]() { LeftMode = 2; }, LOCTEXT("ModeBoth", "Video + 3D"),
+								TAttribute<ECheckBoxState>::Create(TAttribute<ECheckBoxState>::FGetter::CreateLambda([this]() { return LeftMode == 2 ? ECheckBoxState::Checked : ECheckBoxState::Unchecked; })))
+						]
+					]
 					+ SHorizontalBox::Slot().AutoWidth().Padding(2.f)
 					[
 						SNew(SButton).IsFocusable(false).Text(LOCTEXT("Back", "|<  -1"))
@@ -148,7 +195,7 @@ void SFusionInspector::Construct(const FArguments& InArgs)
 				+ SVerticalBox::Slot().AutoHeight()
 				[
 					SNew(STextBlock).Font(Font(9)).ColorAndOpacity(TextDim)
-					.Text(LOCTEXT("Help", "Space: play/pause   Left/Right: step one 50 ms cycle (Shift: 10)   Home/End   Click an object (pauses the video) to inspect it   Esc: clear selection"))
+					.Text(LOCTEXT("Help", "Space: play/pause   Left/Right: step one 50 ms cycle (Shift: 10)   Home/End   Click an object (pauses the video) to inspect it   Esc: clear selection   V: video / 3D / both"))
 				]
 				+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 2.f, 0.f, 0.f)
 				[
@@ -476,6 +523,7 @@ FReply SFusionInspector::OnKeyDown(const FGeometry& MyGeometry, const FKeyEvent&
 	if (Key == EKeys::Home)     { SeekToFrame(0); return FReply::Handled(); }
 	if (Key == EKeys::End)      { SeekToFrame(Data->Frames.Num() - 1); return FReply::Handled(); }
 	if (Key == EKeys::Escape)   { SelectObject(-1); return FReply::Handled(); }
+	if (Key == EKeys::V && Scene3D.IsValid()) { LeftMode = (LeftMode + 1) % 3; return FReply::Handled(); }
 	return FReply::Unhandled();
 }
 
@@ -495,6 +543,16 @@ void SFusionInspector::OnVideoClicked(FVector2D VideoPx)
 	{
 		SelectObject(Data->PickObject(CurrentFrame, VideoPx));
 	}
+	FSlateApplication::Get().SetKeyboardFocus(SharedThis(this), EFocusCause::SetDirectly);
+}
+
+void SFusionInspector::OnObjectPicked3D(int32 Id)
+{
+	if (IsPlaying())
+	{
+		Pause();                        // as in the video: a click pauses on the current cycle
+	}
+	SelectObject(Id);
 	FSlateApplication::Get().SetKeyboardFocus(SharedThis(this), EFocusCause::SetDirectly);
 }
 

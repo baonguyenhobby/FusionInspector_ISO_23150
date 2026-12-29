@@ -78,9 +78,32 @@ The project has no level assets. It uses the engine's empty `/Engine/Maps/Entry`
 | Home / End | Go to the first / last cycle |
 | Click a box | Pause and select the object |
 | Esc | Clear the selection |
+| V | Left pane: video → 3D view → video + 3D view (also the buttons left of the play controls) |
 | Detection window [cycles] | How many past cycles the detection tabs list (default 4 = 200 ms). The BEVFusion tab always looks back at least 10 cycles, because BEVFusion runs at 2 Hz |
 
 Overlay colours: the selected object is yellow, and each detection table uses its own colour (radar cyan, camera yellow, BEVFusion teal). The row you picked in a tab is drawn in white. The colours inside the video are explained by the legend burned into its top-right corner.
+
+## 3D view
+
+The left pane can show the cycle in 3D instead of (or below) the BEV video. Use the **Video / 3D / Video + 3D** buttons, or press `V`. It is a real Unreal scene around the ego vehicle, drawn in the ego frame of the selected cycle and rendered by a scene capture:
+
+| Layer | Source | Drawing |
+|---|---|---|
+| LiDAR sweep | `Data/Scene3D` (LIDAR_TOP, newest sweep at the cycle tick, moved to the ego frame at the tick) | points, colour = height (or intensity) |
+| Fused objects (PMOI) | the data set's PMOI signals A.2.15, A.2.17, A.2.20, A.2.24 | translucent boxes in the class colour, heading line, velocity arrow (× 0.7 s), "ID class" label |
+| Radar detections (RDI) | RDI table, rows of the detection window | points coloured by radial velocity over ground: blue = approaching, red = receding, grey = static |
+| BEVFusion objects | BEVFusion table, rows of the detection window | teal wireframe boxes |
+| Camera detections (CDI) | CDI table: range (flat-ground estimate) and azimuth from the camera that saw it | ray from the camera and a vertical pin |
+| Ground truth | `Data/Scene3D` (nuScenes annotations, interpolated between the 2 Hz keyframes) | thin green boxes |
+| Ego vehicle and rig | `Data/Scene3D` | translucent ego box, LiDAR, 5 radars, 6 camera frustums (6 m deep, CAM_FRONT highlighted) |
+
+Detections linked to the selected object (A.4.3 or tracker association) are drawn in white, and the row chosen in its tab is drawn larger, as in the video overlay. The 3D view uses the same cycle, selection and detection window as the tabs.
+
+Mouse: left drag = orbit, right or middle drag = pan, wheel = zoom, click = select an object (pauses playback), double-click = orbit around that object. Toolbar: **Chase**, **Top** (forward = up, like the BEV) and **CAM_FRONT** (look through the front camera with its 64.6° field of view) presets, **Follow selected**, and check boxes for each layer.
+
+The detection tables are drawn from their ISO signal IDs: a table with A.2.15 + A.2.20 is drawn as boxes, one with vehicle-frame x/y columns as points, and one with A.4.17 range/azimuth + a camera Sensor ID (A.1.4) as rays. A new sensor table with the same signals appears in 3D without C++ changes.
+
+`Data/Scene3D` holds `scene3d.json` (sensor rig, ground truth per cycle) and `points_N.bin` (all 393 sweeps, voxel 0.15 m, range 70 m: 5.7 M points, about 32 MB zlib, split into files of at most 24 MB uncompressed). Both data sets share it. Use `-Scene3D=<folder or scene3d.json>` to load another one. Without it, the 3D view still shows the fused objects and the detections, but no LiDAR points, ground truth or rig.
 
 ## Extrinsic calibration tab
 
@@ -155,6 +178,7 @@ The C++ code reads the tables generically. To add another sensor interface (an u
 | Metrics | `evaluate20.py`, `iou_ap.py` | `metrics20.json` |
 | Video and pick geometry | `render20.py <TAG>` | `fusion_bev_<TAG>_20fps.mp4`, `pick20_<TAG>.json` |
 | Inspector data | `export_inspector2.py BEV` or `export_inspector2.py LRC` | `inspector_data_<TAG>.json` |
+| 3D view: LiDAR sweeps, ground truth, sensor rig | `export_scene3d.py --out Data/Scene3D` (`--voxel`, `--range` to trade size for density) | `scene3d.json`, `points_N.bin` |
 | Extrinsic calibration tab | `export_calib.py --out Data/Calibration` (algorithm in `calib_lines.py`; needs `opencv-python`, `scikit-learn`) | `calib_data.json`, `calib_NNNN.jpg` |
 
 Environment variables: `CAM6_YOLO` (path of `cam6_yolo.json`), `NUSC_ROOT` (nuScenes root containing `v1.0-mini/`, `samples/`, `sweeps/`), `FUSION_OUT` (working folder), `YOLO_ONNX`, and `BEV_RESULTS`. `BEV_RESULTS` points to the nuScenes-format `results_nusc.json` written by `mmdetection3d/projects/BEVFusion` `test.py` with `format_only=True`.

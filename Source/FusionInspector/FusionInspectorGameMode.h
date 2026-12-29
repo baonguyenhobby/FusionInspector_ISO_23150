@@ -33,6 +33,7 @@ private:
 	UPROPERTY(Transient) UMediaPlayer* MediaPlayer = nullptr;
 	UPROPERTY(Transient) UFileMediaSource* MediaSource = nullptr;
 	UPROPERTY(Transient) UMediaTexture* MediaTexture = nullptr;
+	UPROPERTY(Transient) class AFusion3DScene* Scene3DActor = nullptr;
 
 	TSharedPtr<FFusionDataset> Dataset;
 	TSharedPtr<SWidget> RootWidget;
