@@ -2,6 +2,8 @@
 #include "FusionInspector.h"
 #include "FusionDataset.h"
 #include "SFusionInspector.h"
+#include "CalibDataset.h"
+#include "HAL/FileManager.h"
 #include "MediaPlayer.h"
 #include "FileMediaSource.h"
 #include "MediaTexture.h"
@@ -77,7 +79,37 @@ void AFusionInspectorGameMode::BeginPlay()
 		// Second sink next to the media texture: gives the time stamp of every decoded frame.
 		FFusionSampleQueuePtr SampleQueue = MakeShared<FMediaTextureSampleQueue, ESPMode::ThreadSafe>();
 		MediaPlayer->GetPlayerFacade()->AddVideoSampleSink(SampleQueue.ToSharedRef());
-		Inspector = SNew(SFusionInspector).Dataset(Dataset).MediaPlayer(MediaPlayer).MediaTexture(MediaTexture).SampleQueue(SampleQueue);
+		// Optional online-calibration data (same scene for every data set): <Project>/Data/Calibration,
+		// or -CalibData=<folder name under Data | folder | calib_data.json>. Missing = no calibration tab.
+		FString CalibPath = TEXT("Calibration");
+		FParse::Value(FCommandLine::Get(), TEXT("CalibData="), CalibPath);
+		if (FPaths::IsRelative(CalibPath))
+		{
+			CalibPath = FPaths::Combine(FPaths::ProjectDir(), TEXT("Data"), CalibPath);
+		}
+		CalibPath = FPaths::ConvertRelativePathToFull(CalibPath);
+		if (IFileManager::Get().DirectoryExists(*CalibPath))
+		{
+			CalibPath = FPaths::Combine(CalibPath, TEXT("calib_data.json"));
+		}
+		TSharedPtr<FCalibDataset> Calib;
+		if (FPaths::FileExists(CalibPath))
+		{
+			Calib = MakeShared<FCalibDataset>();
+			FString CalibError;
+			if (!Calib->Load(CalibPath, CalibError))
+			{
+				UE_LOG(LogFusionInspector, Warning, TEXT("Calibration tab disabled: %s"), *CalibError);
+				Calib.Reset();
+			}
+		}
+		else
+		{
+			UE_LOG(LogFusionInspector, Log, TEXT("No calibration data at %s (run Tools/export_calib.py): calibration tab hidden"), *CalibPath);
+		}
+
+		Inspector = SNew(SFusionInspector).Dataset(Dataset).MediaPlayer(MediaPlayer).MediaTexture(MediaTexture).SampleQueue(SampleQueue)
+			.Calibration(Calib);
 		RootWidget = Inspector;
 		MediaPlayer->OnSeekCompleted.AddDynamic(this, &AFusionInspectorGameMode::HandleSeekCompleted);
 	}

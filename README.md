@@ -82,13 +82,36 @@ The project has no level assets. It uses the engine's empty `/Engine/Maps/Entry`
 
 Overlay colours: the selected object is yellow, and each detection table uses its own colour (radar cyan, camera yellow, BEVFusion teal). The row you picked in a tab is drawn in white. The colours inside the video are explained by the legend burned into its top-right corner.
 
+## Extrinsic calibration tab
+
+The **Extrinsic calibration** tab shows what an online, targetless LiDAR–camera calibration does in the selected cycle. It follows Fig. 3.2 of *Multi-sensor Fusion for Autonomous Driving* (Section 3.2, line-based calibration) and is laid out like the figure:
+
+| Fig. 3.2 block | Thumbnail | What you see |
+|---|---|---|
+| Point clouds | L1 Point cloud | Current LIDAR_TOP sweep, bird's-eye view, colour = height |
+| Local mapping | L2 Local mapping | Current + 2 previous sweeps merged with the ego poses (stand-in for NDT) |
+| Feature extraction | L3 Feature extraction | Range image (front ±90°) and its range jumps: along a ring → vertical-line points, across rings → horizontal-line points |
+| Filtration | L4 Filtration | Points kept after the isolated-point, cluster, ground and shape filters |
+| Image | C1 Image | CAM_FRONT image nearest to the sweep |
+| Preprocessing | C2 Preprocessing | Grayscale + Gaussian blur |
+| Line extraction | C3 Line extraction | LSD segments (≥ 8 px highlighted) |
+| Filtration | C4 Filtration | Segments ≥ 20 px and the coarse distance-transform score map |
+| Adaptive optimization | O1, O2 | Score map with the points projected at the start estimate; Eq. 3.1 window score per accepted step (coarse, then fine) |
+| Calibrated extrinsics | E1, E2 | Points projected with the resulting extrinsics; injected vs estimated mounting error over time |
+
+Click a thumbnail to enlarge it. The table below lists the numbers of that update: point and segment counts per stage, window scores, the decision, the estimated mounting error, the residual error and the calibrated `T_cam<-ego`. The status line says which update the cycle shows and how old its result is. The calibration runs at about 5 Hz, so a cycle shows the newest result that is available at the end of that cycle. Before the 9-update window is full (t < 2.86 s), no result is shown.
+
+The nuScenes extrinsics are correct, so `export_calib.py` injects a mounting error the way the book's online experiments do: 1° on roll, pitch and yaw from the start, then ±0.5° on a random axis every 4 s. A candidate replaces the current extrinsics only if it raises the window score by at least 5 %. Without this gate, the estimate random-walked on this scene (roll drifted by more than 10°). With it, the mean absolute residual over the scene is 0.43° roll, 0.75° pitch and 0.18° yaw. The search is rotation-only, so translation is not calibrated.
+
+The tab is the first on the left (key `calib` in `tab_order`). It reads `Data/Calibration/calib_data.json` and the `calib_NNNN.jpg` atlas images (one 2560 × 1080 image per update, 4 × 3 cells of 640 × 360). The same folder serves both data sets, because they share the scene and the 50 ms cycle time base. Use `-CalibData=<folder or calib_data.json>` to load another folder. If the folder is missing, the tab is hidden.
+
 ## Data format `FusionInspector/2`
 
 ```jsonc
 {
   "format": "FusionInspector/2", "scene": "...", "dataset": "...", "fusion": "...",
   "video": {"file": "x.mp4", "width": 1700, "height": 900, "fps": 20, "frames": 400},
-  "tab_order": ["cdi", "rdi", "pmoi", "bev", "history"],     // tab buttons, left to right
+  "tab_order": ["calib", "cdi", "rdi", "pmoi", "bev", "history"],  // tab buttons, left to right ("calib" = Extrinsic calibration)
   "pmoi_columns": [["A.2.2", "Object ID", ""], ...],          // [ISO signal ID, name, unit]
   "tables": [{
      "key": "rdi", "title": "RDI radar", "picker": "Radar detection", "interface": "...",
@@ -100,6 +123,22 @@ Overlay colours: the selected object is yellow, and each detection table uses it
   "frames": [{"cycle": 1, "t": 0.05,
               "objects": [{"id": 3, "poly": [x0,y0,...,x3,y3], "v": [...]}],
               "vis": [[table, row, kind, coords...]]}]        // kind 0 point(x,y), 1 rect(x0,y0,x1,y1), 2 polygon
+}
+```
+
+Calibration data, format `FusionInspector/calib-1` (`Tools/export_calib.py`):
+
+```jsonc
+{
+  "format": "FusionInspector/calib-1", "title": "...", "method": "...",
+  "atlas_size": [2560, 1080], "cell_size": [640, 360],
+  "stages": [{"key": "L1", "title": "Point cloud", "branch": "lidar", "block": "Point clouds",
+              "tip": "...", "rect": [0, 0, 640, 360]}, ...],        // cell of the atlas image
+  "diagram": [{"title": "LiDAR branch", "stages": ["L1", "L2", "L3", "L4"]}, ...],
+  "default_stage": "E1",
+  "first_cycle": 1, "cycle_update": [-1, -1, ..., 0, 0, 1, ...],  // per cycle: newest update, -1 = none
+  "updates": [{"t": 2.86, "image": "calib_0000.jpg", "accepted": true,
+               "rows": [["L4", "Kept line points vertical / horizontal", "434 / 2345"], ...]}]
 }
 ```
 
@@ -116,6 +155,7 @@ The C++ code reads the tables generically. To add another sensor interface (an u
 | Metrics | `evaluate20.py`, `iou_ap.py` | `metrics20.json` |
 | Video and pick geometry | `render20.py <TAG>` | `fusion_bev_<TAG>_20fps.mp4`, `pick20_<TAG>.json` |
 | Inspector data | `export_inspector2.py BEV` or `export_inspector2.py LRC` | `inspector_data_<TAG>.json` |
+| Extrinsic calibration tab | `export_calib.py --out Data/Calibration` (algorithm in `calib_lines.py`; needs `opencv-python`, `scikit-learn`) | `calib_data.json`, `calib_NNNN.jpg` |
 
 Environment variables: `CAM6_YOLO` (path of `cam6_yolo.json`), `NUSC_ROOT` (nuScenes root containing `v1.0-mini/`, `samples/`, `sweeps/`), `FUSION_OUT` (working folder), `YOLO_ONNX`, and `BEV_RESULTS`. `BEV_RESULTS` points to the nuScenes-format `results_nusc.json` written by `mmdetection3d/projects/BEVFusion` `test.py` with `format_only=True`.
 

@@ -1,0 +1,8055 @@
+{
+ "format": "FusionInspector/calib-1",
+ "scene": "nuScenes v1.0-mini scene-0796",
+ "title": "Online LiDAR-camera extrinsic calibration (book Section 3.2, Fig. 3.2)",
+ "method": "Line-based, targetless: LIDAR_TOP (3 merged sweeps) vs CAM_FRONT, Eq. 3.1 score, alpha 0.65, window 9 updates (~5 Hz), greedy coarse-to-fine rotation search, candidate applied only if the window score rises >= 5 %. Injected mounting error: 1 deg on roll/pitch/yaw, +-0.5 deg steps every 4 s. Mean |residual| r/p/y: 0.43 / 0.75 / 0.18 deg.",
+ "atlas_size": [
+  2560,
+  1080
+ ],
+ "cell_size": [
+  640,
+  360
+ ],
+ "stages": [
+  {
+   "key": "L1",
+   "title": "Point cloud",
+   "branch": "lidar",
+   "block": "Point clouds",
+   "tip": "Current LIDAR_TOP sweep in the ego frame at camera time, bird's-eye view, colour = height.",
+   "rect": [
+    0,
+    0,
+    640,
+    360
+   ]
+  },
+  {
+   "key": "L2",
+   "title": "Local mapping",
+   "branch": "lidar",
+   "block": "Local mapping",
+   "tip": "Current + 2 previous sweeps merged with the ego poses (stand-in for NDT): denser line structure.",
+   "rect": [
+    640,
+    0,
+    640,
+    360
+   ]
+  },
+  {
+   "key": "L3",
+   "title": "Feature extraction",
+   "branch": "lidar",
+   "block": "Feature extraction",
+   "tip": "Range image of the current sweep (front +-90 deg): range jumps along a ring give vertical-line points (green), across rings horizontal-line points (red).",
+   "rect": [
+    1280,
+    0,
+    640,
+    360
+   ]
+  },
+  {
+   "key": "L4",
+   "title": "Filtration",
+   "branch": "lidar",
+   "block": "Filtration",
+   "tip": "Isolated points, small clusters and ground removed, then pole-like (vertical) / wide-flat (horizontal) shape filter, range < 40 m.",
+   "rect": [
+    1920,
+    0,
+    640,
+    360
+   ]
+  },
+  {
+   "key": "C1",
+   "title": "Image",
+   "branch": "camera",
+   "block": "Image",
+   "tip": "CAM_FRONT image nearest to the LiDAR sweep.",
+   "rect": [
+    0,
+    360,
+    640,
+    360
+   ]
+  },
+  {
+   "key": "C2",
+   "title": "Preprocessing",
+   "branch": "camera",
+   "block": "Preprocessing",
+   "tip": "Grayscale and 3x3 Gaussian blur.",
+   "rect": [
+    640,
+    360,
+    640,
+    360
+   ]
+  },
+  {
+   "key": "C3",
+   "title": "Line extraction",
+   "branch": "camera",
+   "block": "Line extraction",
+   "tip": "LSD line segments: all (grey), >= 8 px (amber, book threshold).",
+   "rect": [
+    1280,
+    360,
+    640,
+    360
+   ]
+  },
+  {
+   "key": "C4",
+   "title": "Filtration",
+   "branch": "camera",
+   "block": "Filtration",
+   "tip": "Segments >= 20 px kept; coarse score map = distance transform, width 10 px, local density removed.",
+   "rect": [
+    1920,
+    360,
+    640,
+    360
+   ]
+  },
+  {
+   "key": "O1",
+   "title": "Score map + start estimate",
+   "branch": "optimization",
+   "block": "Adaptive optimization",
+   "tip": "Fine score map (width 4 px) over the image with the line points projected with the previous estimate (start of this update).",
+   "rect": [
+    0,
+    720,
+    640,
+    360
+   ]
+  },
+  {
+   "key": "O2",
+   "title": "Adaptive optimization",
+   "branch": "optimization",
+   "block": "Adaptive optimization",
+   "tip": "Eq. 3.1 window score per accepted step: coarse search (width 10 px, 0.3 deg steps), then fine (width 4 px, 0.06 deg).",
+   "rect": [
+    640,
+    720,
+    640,
+    360
+   ]
+  },
+  {
+   "key": "E1",
+   "title": "Calibrated extrinsics",
+   "branch": "output",
+   "block": "Calibrated extrinsics",
+   "tip": "Line points projected with the new estimate: they should sit on the image lines.",
+   "rect": [
+    1280,
+    720,
+    640,
+    360
+   ]
+  },
+  {
+   "key": "E2",
+   "title": "Calibration history",
+   "branch": "output",
+   "block": "Calibrated extrinsics",
+   "tip": "Injected mounting error (dark) and estimated error (bright) for roll, pitch, yaw up to this update.",
+   "rect": [
+    1920,
+    720,
+    640,
+    360
+   ]
+  }
+ ],
+ "diagram": [
+  {
+   "title": "LiDAR branch",
+   "stages": [
+    "L1",
+    "L2",
+    "L3",
+    "L4"
+   ]
+  },
+  {
+   "title": "Camera branch",
+   "stages": [
+    "C1",
+    "C2",
+    "C3",
+    "C4"
+   ]
+  },
+  {
+   "title": "Adaptive optimization",
+   "stages": [
+    "O1",
+    "O2"
+   ]
+  },
+  {
+   "title": "Calibrated extrinsics",
+   "stages": [
+    "E1",
+    "E2"
+   ]
+  }
+ ],
+ "default_stage": "E1",
+ "first_cycle": 1,
+ "cycle_update": [
+  -1,
+  -1,
+  -1,
+  -1,
+  -1,
+  -1,
+  -1,
+  -1,
+  -1,
+  -1,
+  -1,
+  -1,
+  -1,
+  -1,
+  -1,
+  -1,
+  -1,
+  -1,
+  -1,
+  -1,
+  -1,
+  -1,
+  -1,
+  -1,
+  -1,
+  -1,
+  -1,
+  -1,
+  -1,
+  -1,
+  -1,
+  -1,
+  -1,
+  -1,
+  -1,
+  -1,
+  -1,
+  -1,
+  -1,
+  -1,
+  -1,
+  -1,
+  -1,
+  -1,
+  -1,
+  -1,
+  -1,
+  -1,
+  -1,
+  -1,
+  -1,
+  -1,
+  -1,
+  -1,
+  -1,
+  -1,
+  -1,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  1,
+  1,
+  1,
+  1,
+  2,
+  2,
+  2,
+  2,
+  2,
+  2,
+  2,
+  2,
+  3,
+  3,
+  3,
+  3,
+  3,
+  3,
+  3,
+  3,
+  4,
+  4,
+  4,
+  4,
+  5,
+  5,
+  5,
+  5,
+  5,
+  5,
+  5,
+  5,
+  6,
+  6,
+  6,
+  6,
+  6,
+  6,
+  6,
+  6,
+  7,
+  7,
+  7,
+  7,
+  8,
+  8,
+  8,
+  8,
+  8,
+  8,
+  8,
+  8,
+  9,
+  9,
+  9,
+  9,
+  9,
+  9,
+  9,
+  9,
+  10,
+  10,
+  10,
+  10,
+  11,
+  11,
+  11,
+  11,
+  11,
+  11,
+  11,
+  11,
+  12,
+  12,
+  12,
+  12,
+  12,
+  12,
+  12,
+  12,
+  13,
+  13,
+  13,
+  13,
+  14,
+  14,
+  14,
+  14,
+  14,
+  14,
+  14,
+  14,
+  15,
+  15,
+  15,
+  15,
+  15,
+  15,
+  15,
+  15,
+  16,
+  16,
+  16,
+  16,
+  17,
+  17,
+  17,
+  17,
+  17,
+  17,
+  17,
+  17,
+  18,
+  18,
+  18,
+  18,
+  18,
+  18,
+  18,
+  18,
+  19,
+  19,
+  19,
+  19,
+  20,
+  20,
+  20,
+  20,
+  20,
+  20,
+  20,
+  20,
+  21,
+  21,
+  21,
+  21,
+  21,
+  21,
+  21,
+  21,
+  22,
+  22,
+  22,
+  22,
+  23,
+  23,
+  23,
+  23,
+  23,
+  23,
+  23,
+  23,
+  24,
+  24,
+  24,
+  24,
+  24,
+  24,
+  24,
+  24,
+  25,
+  25,
+  25,
+  25,
+  26,
+  26,
+  26,
+  26,
+  26,
+  26,
+  26,
+  26,
+  27,
+  27,
+  27,
+  27,
+  27,
+  27,
+  27,
+  27,
+  28,
+  28,
+  28,
+  28,
+  29,
+  29,
+  29,
+  29,
+  29,
+  29,
+  29,
+  29,
+  30,
+  30,
+  30,
+  30,
+  30,
+  30,
+  30,
+  30,
+  31,
+  31,
+  31,
+  31,
+  32,
+  32,
+  32,
+  32,
+  32,
+  32,
+  32,
+  32,
+  33,
+  33,
+  33,
+  33,
+  33,
+  33,
+  33,
+  33,
+  34,
+  34,
+  34,
+  34,
+  35,
+  35,
+  35,
+  35,
+  35,
+  35,
+  35,
+  35,
+  36,
+  36,
+  36,
+  36,
+  36,
+  36,
+  36,
+  36,
+  37,
+  37,
+  37,
+  37,
+  38,
+  38,
+  38,
+  38,
+  38,
+  38,
+  38,
+  38,
+  39,
+  39,
+  39,
+  39,
+  39,
+  39,
+  39,
+  39,
+  40,
+  40,
+  40,
+  40,
+  41,
+  41,
+  41,
+  41,
+  41,
+  41,
+  41,
+  41,
+  42,
+  42,
+  42,
+  42,
+  42,
+  42,
+  42,
+  42,
+  43,
+  43,
+  43,
+  43,
+  44,
+  44,
+  44,
+  44,
+  44,
+  45,
+  45,
+  45,
+  45,
+  45,
+  45,
+  45,
+  45,
+  46,
+  46,
+  46,
+  46,
+  46,
+  46,
+  46,
+  46,
+  46,
+  46,
+  46,
+  46,
+  47,
+  47,
+  47,
+  47,
+  47,
+  47,
+  47,
+  47,
+  48,
+  48,
+  48,
+  48,
+  48,
+  48,
+  48,
+  48,
+  49,
+  49,
+  49
+ ],
+ "updates": [
+  {
+   "t": 2.8625,
+   "image": "calib_0000.jpg",
+   "k": 56,
+   "rows": [
+    [
+     "Input",
+     "LiDAR sweep (LIDAR_TOP)",
+     "#56  t = 2.848 s"
+    ],
+    [
+     "Input",
+     "Camera image (CAM_FRONT)",
+     "t = 2.862 s  (dt +15 ms)"
+    ],
+    [
+     "Input",
+     "Result available at",
+     "t = 2.862 s"
+    ],
+    [
+     "L1",
+     "Points in current sweep",
+     "34688"
+    ],
+    [
+     "L2",
+     "Points after local mapping (3 sweeps)",
+     "104096"
+    ],
+    [
+     "L3",
+     "Range-jump points vertical / horizontal",
+     "3122 / 22642"
+    ],
+    [
+     "L4",
+     "Kept line points vertical / horizontal",
+     "277 / 1843"
+    ],
+    [
+     "C1",
+     "Image size",
+     "1600 x 900 px"
+    ],
+    [
+     "C3",
+     "LSD segments all / >= 8 px",
+     "3963 / 3049"
+    ],
+    [
+     "C4",
+     "Segments kept (>= 20 px)",
+     "593"
+    ],
+    [
+     "O",
+     "Sliding window",
+     "9 of 9 updates"
+    ],
+    [
+     "O",
+     "Window score coarse map (w 10 px) start -> end",
+     "0.0633 -> 0.1008"
+    ],
+    [
+     "O",
+     "Window score fine map (w 4 px) start -> end",
+     "0.1050 -> 0.1181"
+    ],
+    [
+     "O",
+     "Accepted steps coarse / fine",
+     "8 / 13"
+    ],
+    [
+     "O",
+     "Fine-map score: current -> candidate",
+     "0.0590 -> 0.1181  (+100.2 %)"
+    ],
+    [
+     "O",
+     "Decision (gate 5 % score gain)",
+     "APPLIED: extrinsics updated"
+    ],
+    [
+     "O",
+     "Updates applied so far",
+     "1 of 1"
+    ],
+    [
+     "E",
+     "Correction roll / pitch / yaw [deg]",
+     "-1.800 / -1.020 / -1.140"
+    ],
+    [
+     "E",
+     "Estimated mounting error r / p / y [deg]",
+     "+1.800 / +1.020 / +1.140"
+    ],
+    [
+     "E",
+     "Injected mounting error r / p / y [deg]",
+     "+1.000 / +1.000 / +1.000"
+    ],
+    [
+     "E",
+     "Residual error r / p / y [deg]",
+     "-0.800 / -0.020 / -0.140"
+    ],
+    [
+     "E",
+     "Confidence (share of points on lines)",
+     "0.33"
+    ],
+    [
+     "E",
+     "T_cam<-ego row 1",
+     "+0.0256  -0.9992  -0.0311  +0.0051"
+    ],
+    [
+     "E",
+     "T_cam<-ego row 2",
+     "-0.0234  +0.0305  -0.9993  +1.5205"
+    ],
+    [
+     "E",
+     "T_cam<-ego row 3",
+     "+0.9994  +0.0263  -0.0226  -1.6923"
+    ]
+   ],
+   "accepted": true,
+   "est_deg": [
+    1.8,
+    1.02,
+    1.14
+   ],
+   "truth_deg": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "residual_deg": [
+    -0.8,
+    -0.02,
+    -0.14
+   ],
+   "confidence": 0.3333
+  },
+  {
+   "t": 3.2625,
+   "image": "calib_0001.jpg",
+   "k": 64,
+   "rows": [
+    [
+     "Input",
+     "LiDAR sweep (LIDAR_TOP)",
+     "#64  t = 3.248 s"
+    ],
+    [
+     "Input",
+     "Camera image (CAM_FRONT)",
+     "t = 3.262 s  (dt +15 ms)"
+    ],
+    [
+     "Input",
+     "Result available at",
+     "t = 3.262 s"
+    ],
+    [
+     "L1",
+     "Points in current sweep",
+     "34720"
+    ],
+    [
+     "L2",
+     "Points after local mapping (3 sweeps)",
+     "104128"
+    ],
+    [
+     "L3",
+     "Range-jump points vertical / horizontal",
+     "3505 / 22818"
+    ],
+    [
+     "L4",
+     "Kept line points vertical / horizontal",
+     "534 / 1750"
+    ],
+    [
+     "C1",
+     "Image size",
+     "1600 x 900 px"
+    ],
+    [
+     "C3",
+     "LSD segments all / >= 8 px",
+     "3793 / 2981"
+    ],
+    [
+     "C4",
+     "Segments kept (>= 20 px)",
+     "680"
+    ],
+    [
+     "O",
+     "Sliding window",
+     "9 of 9 updates"
+    ],
+    [
+     "O",
+     "Window score coarse map (w 10 px) start -> end",
+     "0.1090 -> 0.1090"
+    ],
+    [
+     "O",
+     "Window score fine map (w 4 px) start -> end",
+     "0.1271 -> 0.1282"
+    ],
+    [
+     "O",
+     "Accepted steps coarse / fine",
+     "0 / 3"
+    ],
+    [
+     "O",
+     "Fine-map score: current -> candidate",
+     "0.1271 -> 0.1282  (+0.9 %)"
+    ],
+    [
+     "O",
+     "Decision (gate 5 % score gain)",
+     "kept current extrinsics"
+    ],
+    [
+     "O",
+     "Updates applied so far",
+     "1 of 2"
+    ],
+    [
+     "E",
+     "Correction roll / pitch / yaw [deg]",
+     "-1.800 / -1.020 / -1.140"
+    ],
+    [
+     "E",
+     "Estimated mounting error r / p / y [deg]",
+     "+1.800 / +1.020 / +1.140"
+    ],
+    [
+     "E",
+     "Injected mounting error r / p / y [deg]",
+     "+1.000 / +1.000 / +1.000"
+    ],
+    [
+     "E",
+     "Residual error r / p / y [deg]",
+     "-0.800 / -0.020 / -0.140"
+    ],
+    [
+     "E",
+     "Confidence (share of points on lines)",
+     "0.30"
+    ],
+    [
+     "E",
+     "T_cam<-ego row 1",
+     "+0.0256  -0.9992  -0.0311  +0.0051"
+    ],
+    [
+     "E",
+     "T_cam<-ego row 2",
+     "-0.0234  +0.0305  -0.9993  +1.5205"
+    ],
+    [
+     "E",
+     "T_cam<-ego row 3",
+     "+0.9994  +0.0263  -0.0226  -1.6923"
+    ]
+   ],
+   "accepted": false,
+   "est_deg": [
+    1.8,
+    1.02,
+    1.14
+   ],
+   "truth_deg": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "residual_deg": [
+    -0.8,
+    -0.02,
+    -0.14
+   ],
+   "confidence": 0.3024
+  },
+  {
+   "t": 3.4625,
+   "image": "calib_0002.jpg",
+   "k": 68,
+   "rows": [
+    [
+     "Input",
+     "LiDAR sweep (LIDAR_TOP)",
+     "#68  t = 3.447 s"
+    ],
+    [
+     "Input",
+     "Camera image (CAM_FRONT)",
+     "t = 3.462 s  (dt +15 ms)"
+    ],
+    [
+     "Input",
+     "Result available at",
+     "t = 3.462 s"
+    ],
+    [
+     "L1",
+     "Points in current sweep",
+     "34688"
+    ],
+    [
+     "L2",
+     "Points after local mapping (3 sweeps)",
+     "104096"
+    ],
+    [
+     "L3",
+     "Range-jump points vertical / horizontal",
+     "3408 / 22705"
+    ],
+    [
+     "L4",
+     "Kept line points vertical / horizontal",
+     "400 / 1874"
+    ],
+    [
+     "C1",
+     "Image size",
+     "1600 x 900 px"
+    ],
+    [
+     "C3",
+     "LSD segments all / >= 8 px",
+     "3921 / 3145"
+    ],
+    [
+     "C4",
+     "Segments kept (>= 20 px)",
+     "773"
+    ],
+    [
+     "O",
+     "Sliding window",
+     "9 of 9 updates"
+    ],
+    [
+     "O",
+     "Window score coarse map (w 10 px) start -> end",
+     "0.1271 -> 0.1271"
+    ],
+    [
+     "O",
+     "Window score fine map (w 4 px) start -> end",
+     "0.1489 -> 0.1494"
+    ],
+    [
+     "O",
+     "Accepted steps coarse / fine",
+     "0 / 3"
+    ],
+    [
+     "O",
+     "Fine-map score: current -> candidate",
+     "0.1489 -> 0.1494  (+0.3 %)"
+    ],
+    [
+     "O",
+     "Decision (gate 5 % score gain)",
+     "kept current extrinsics"
+    ],
+    [
+     "O",
+     "Updates applied so far",
+     "1 of 3"
+    ],
+    [
+     "E",
+     "Correction roll / pitch / yaw [deg]",
+     "-1.800 / -1.020 / -1.140"
+    ],
+    [
+     "E",
+     "Estimated mounting error r / p / y [deg]",
+     "+1.800 / +1.020 / +1.140"
+    ],
+    [
+     "E",
+     "Injected mounting error r / p / y [deg]",
+     "+1.000 / +1.000 / +1.000"
+    ],
+    [
+     "E",
+     "Residual error r / p / y [deg]",
+     "-0.800 / -0.020 / -0.140"
+    ],
+    [
+     "E",
+     "Confidence (share of points on lines)",
+     "0.28"
+    ],
+    [
+     "E",
+     "T_cam<-ego row 1",
+     "+0.0256  -0.9992  -0.0311  +0.0051"
+    ],
+    [
+     "E",
+     "T_cam<-ego row 2",
+     "-0.0234  +0.0305  -0.9993  +1.5205"
+    ],
+    [
+     "E",
+     "T_cam<-ego row 3",
+     "+0.9994  +0.0263  -0.0226  -1.6923"
+    ]
+   ],
+   "accepted": false,
+   "est_deg": [
+    1.8,
+    1.02,
+    1.14
+   ],
+   "truth_deg": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "residual_deg": [
+    -0.8,
+    -0.02,
+    -0.14
+   ],
+   "confidence": 0.2846
+  },
+  {
+   "t": 3.8625,
+   "image": "calib_0003.jpg",
+   "k": 76,
+   "rows": [
+    [
+     "Input",
+     "LiDAR sweep (LIDAR_TOP)",
+     "#76  t = 3.847 s"
+    ],
+    [
+     "Input",
+     "Camera image (CAM_FRONT)",
+     "t = 3.862 s  (dt +15 ms)"
+    ],
+    [
+     "Input",
+     "Result available at",
+     "t = 3.862 s"
+    ],
+    [
+     "L1",
+     "Points in current sweep",
+     "34688"
+    ],
+    [
+     "L2",
+     "Points after local mapping (3 sweeps)",
+     "104096"
+    ],
+    [
+     "L3",
+     "Range-jump points vertical / horizontal",
+     "3192 / 22313"
+    ],
+    [
+     "L4",
+     "Kept line points vertical / horizontal",
+     "594 / 1912"
+    ],
+    [
+     "C1",
+     "Image size",
+     "1600 x 900 px"
+    ],
+    [
+     "C3",
+     "LSD segments all / >= 8 px",
+     "4130 / 3186"
+    ],
+    [
+     "C4",
+     "Segments kept (>= 20 px)",
+     "706"
+    ],
+    [
+     "O",
+     "Sliding window",
+     "9 of 9 updates"
+    ],
+    [
+     "O",
+     "Window score coarse map (w 10 px) start -> end",
+     "0.1349 -> 0.1370"
+    ],
+    [
+     "O",
+     "Window score fine map (w 4 px) start -> end",
+     "0.1543 -> 0.1584"
+    ],
+    [
+     "O",
+     "Accepted steps coarse / fine",
+     "3 / 7"
+    ],
+    [
+     "O",
+     "Fine-map score: current -> candidate",
+     "0.1575 -> 0.1584  (+0.6 %)"
+    ],
+    [
+     "O",
+     "Decision (gate 5 % score gain)",
+     "kept current extrinsics"
+    ],
+    [
+     "O",
+     "Updates applied so far",
+     "1 of 4"
+    ],
+    [
+     "E",
+     "Correction roll / pitch / yaw [deg]",
+     "-1.800 / -1.020 / -1.140"
+    ],
+    [
+     "E",
+     "Estimated mounting error r / p / y [deg]",
+     "+1.800 / +1.020 / +1.140"
+    ],
+    [
+     "E",
+     "Injected mounting error r / p / y [deg]",
+     "+1.000 / +1.000 / +1.000"
+    ],
+    [
+     "E",
+     "Residual error r / p / y [deg]",
+     "-0.800 / -0.020 / -0.140"
+    ],
+    [
+     "E",
+     "Confidence (share of points on lines)",
+     "0.17"
+    ],
+    [
+     "E",
+     "T_cam<-ego row 1",
+     "+0.0256  -0.9992  -0.0311  +0.0051"
+    ],
+    [
+     "E",
+     "T_cam<-ego row 2",
+     "-0.0234  +0.0305  -0.9993  +1.5205"
+    ],
+    [
+     "E",
+     "T_cam<-ego row 3",
+     "+0.9994  +0.0263  -0.0226  -1.6923"
+    ]
+   ],
+   "accepted": false,
+   "est_deg": [
+    1.8,
+    1.02,
+    1.14
+   ],
+   "truth_deg": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "residual_deg": [
+    -0.8,
+    -0.02,
+    -0.14
+   ],
+   "confidence": 0.1708
+  },
+  {
+   "t": 4.2625,
+   "image": "calib_0004.jpg",
+   "k": 84,
+   "rows": [
+    [
+     "Input",
+     "LiDAR sweep (LIDAR_TOP)",
+     "#84  t = 4.247 s"
+    ],
+    [
+     "Input",
+     "Camera image (CAM_FRONT)",
+     "t = 4.262 s  (dt +16 ms)"
+    ],
+    [
+     "Input",
+     "Result available at",
+     "t = 4.262 s"
+    ],
+    [
+     "L1",
+     "Points in current sweep",
+     "34720"
+    ],
+    [
+     "L2",
+     "Points after local mapping (3 sweeps)",
+     "104160"
+    ],
+    [
+     "L3",
+     "Range-jump points vertical / horizontal",
+     "3032 / 21950"
+    ],
+    [
+     "L4",
+     "Kept line points vertical / horizontal",
+     "502 / 2099"
+    ],
+    [
+     "C1",
+     "Image size",
+     "1600 x 900 px"
+    ],
+    [
+     "C3",
+     "LSD segments all / >= 8 px",
+     "4051 / 3193"
+    ],
+    [
+     "C4",
+     "Segments kept (>= 20 px)",
+     "751"
+    ],
+    [
+     "O",
+     "Sliding window",
+     "9 of 9 updates"
+    ],
+    [
+     "O",
+     "Window score coarse map (w 10 px) start -> end",
+     "0.1652 -> 0.1707"
+    ],
+    [
+     "O",
+     "Window score fine map (w 4 px) start -> end",
+     "0.1951 -> 0.2053"
+    ],
+    [
+     "O",
+     "Accepted steps coarse / fine",
+     "3 / 5"
+    ],
+    [
+     "O",
+     "Fine-map score: current -> candidate",
+     "0.1917 -> 0.2053  (+7.1 %)"
+    ],
+    [
+     "O",
+     "Decision (gate 5 % score gain)",
+     "APPLIED: extrinsics updated"
+    ],
+    [
+     "O",
+     "Updates applied so far",
+     "2 of 5"
+    ],
+    [
+     "E",
+     "Correction roll / pitch / yaw [deg]",
+     "-0.960 / -0.780 / -1.080"
+    ],
+    [
+     "E",
+     "Estimated mounting error r / p / y [deg]",
+     "+0.960 / +0.780 / +1.080"
+    ],
+    [
+     "E",
+     "Injected mounting error r / p / y [deg]",
+     "+1.000 / +1.000 / +1.000"
+    ],
+    [
+     "E",
+     "Residual error r / p / y [deg]",
+     "+0.040 / +0.220 / -0.080"
+    ],
+    [
+     "E",
+     "Confidence (share of points on lines)",
+     "0.27"
+    ],
+    [
+     "E",
+     "T_cam<-ego row 1",
+     "+0.0245  -0.9996  -0.0163  +0.0051"
+    ],
+    [
+     "E",
+     "T_cam<-ego row 2",
+     "-0.0192  +0.0158  -0.9997  +1.5205"
+    ],
+    [
+     "E",
+     "T_cam<-ego row 3",
+     "+0.9995  +0.0248  -0.0188  -1.6923"
+    ]
+   ],
+   "accepted": true,
+   "est_deg": [
+    0.96,
+    0.78,
+    1.08
+   ],
+   "truth_deg": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "residual_deg": [
+    0.04,
+    0.22,
+    -0.08
+   ],
+   "confidence": 0.2744
+  },
+  {
+   "t": 4.4625,
+   "image": "calib_0005.jpg",
+   "k": 88,
+   "rows": [
+    [
+     "Input",
+     "LiDAR sweep (LIDAR_TOP)",
+     "#88  t = 4.447 s"
+    ],
+    [
+     "Input",
+     "Camera image (CAM_FRONT)",
+     "t = 4.462 s  (dt +15 ms)"
+    ],
+    [
+     "Input",
+     "Result available at",
+     "t = 4.462 s"
+    ],
+    [
+     "L1",
+     "Points in current sweep",
+     "34784"
+    ],
+    [
+     "L2",
+     "Points after local mapping (3 sweeps)",
+     "104256"
+    ],
+    [
+     "L3",
+     "Range-jump points vertical / horizontal",
+     "3295 / 22564"
+    ],
+    [
+     "L4",
+     "Kept line points vertical / horizontal",
+     "434 / 2345"
+    ],
+    [
+     "C1",
+     "Image size",
+     "1600 x 900 px"
+    ],
+    [
+     "C3",
+     "LSD segments all / >= 8 px",
+     "4184 / 3235"
+    ],
+    [
+     "C4",
+     "Segments kept (>= 20 px)",
+     "691"
+    ],
+    [
+     "O",
+     "Sliding window",
+     "9 of 9 updates"
+    ],
+    [
+     "O",
+     "Window score coarse map (w 10 px) start -> end",
+     "0.2107 -> 0.2107"
+    ],
+    [
+     "O",
+     "Window score fine map (w 4 px) start -> end",
+     "0.2447 -> 0.2447"
+    ],
+    [
+     "O",
+     "Accepted steps coarse / fine",
+     "0 / 0"
+    ],
+    [
+     "O",
+     "Fine-map score: current -> candidate",
+     "0.2447 -> 0.2447  (+0.0 %)"
+    ],
+    [
+     "O",
+     "Decision (gate 5 % score gain)",
+     "kept current extrinsics"
+    ],
+    [
+     "O",
+     "Updates applied so far",
+     "2 of 6"
+    ],
+    [
+     "E",
+     "Correction roll / pitch / yaw [deg]",
+     "-0.960 / -0.780 / -1.080"
+    ],
+    [
+     "E",
+     "Estimated mounting error r / p / y [deg]",
+     "+0.960 / +0.780 / +1.080"
+    ],
+    [
+     "E",
+     "Injected mounting error r / p / y [deg]",
+     "+1.000 / +1.000 / +1.000"
+    ],
+    [
+     "E",
+     "Residual error r / p / y [deg]",
+     "+0.040 / +0.220 / -0.080"
+    ],
+    [
+     "E",
+     "Confidence (share of points on lines)",
+     "0.26"
+    ],
+    [
+     "E",
+     "T_cam<-ego row 1",
+     "+0.0245  -0.9996  -0.0163  +0.0051"
+    ],
+    [
+     "E",
+     "T_cam<-ego row 2",
+     "-0.0192  +0.0158  -0.9997  +1.5205"
+    ],
+    [
+     "E",
+     "T_cam<-ego row 3",
+     "+0.9995  +0.0248  -0.0188  -1.6923"
+    ]
+   ],
+   "accepted": false,
+   "est_deg": [
+    0.96,
+    0.78,
+    1.08
+   ],
+   "truth_deg": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "residual_deg": [
+    0.04,
+    0.22,
+    -0.08
+   ],
+   "confidence": 0.2629
+  },
+  {
+   "t": 4.8625,
+   "image": "calib_0006.jpg",
+   "k": 96,
+   "rows": [
+    [
+     "Input",
+     "LiDAR sweep (LIDAR_TOP)",
+     "#96  t = 4.847 s"
+    ],
+    [
+     "Input",
+     "Camera image (CAM_FRONT)",
+     "t = 4.862 s  (dt +15 ms)"
+    ],
+    [
+     "Input",
+     "Result available at",
+     "t = 4.862 s"
+    ],
+    [
+     "L1",
+     "Points in current sweep",
+     "34720"
+    ],
+    [
+     "L2",
+     "Points after local mapping (3 sweeps)",
+     "104224"
+    ],
+    [
+     "L3",
+     "Range-jump points vertical / horizontal",
+     "2993 / 22486"
+    ],
+    [
+     "L4",
+     "Kept line points vertical / horizontal",
+     "356 / 2819"
+    ],
+    [
+     "C1",
+     "Image size",
+     "1600 x 900 px"
+    ],
+    [
+     "C3",
+     "LSD segments all / >= 8 px",
+     "3946 / 3066"
+    ],
+    [
+     "C4",
+     "Segments kept (>= 20 px)",
+     "634"
+    ],
+    [
+     "O",
+     "Sliding window",
+     "9 of 9 updates"
+    ],
+    [
+     "O",
+     "Window score coarse map (w 10 px) start -> end",
+     "0.2371 -> 0.2371"
+    ],
+    [
+     "O",
+     "Window score fine map (w 4 px) start -> end",
+     "0.2651 -> 0.2658"
+    ],
+    [
+     "O",
+     "Accepted steps coarse / fine",
+     "0 / 1"
+    ],
+    [
+     "O",
+     "Fine-map score: current -> candidate",
+     "0.2651 -> 0.2658  (+0.3 %)"
+    ],
+    [
+     "O",
+     "Decision (gate 5 % score gain)",
+     "kept current extrinsics"
+    ],
+    [
+     "O",
+     "Updates applied so far",
+     "2 of 7"
+    ],
+    [
+     "E",
+     "Correction roll / pitch / yaw [deg]",
+     "-0.960 / -0.780 / -1.080"
+    ],
+    [
+     "E",
+     "Estimated mounting error r / p / y [deg]",
+     "+0.960 / +0.780 / +1.080"
+    ],
+    [
+     "E",
+     "Injected mounting error r / p / y [deg]",
+     "+1.000 / +1.000 / +1.000"
+    ],
+    [
+     "E",
+     "Residual error r / p / y [deg]",
+     "+0.040 / +0.220 / -0.080"
+    ],
+    [
+     "E",
+     "Confidence (share of points on lines)",
+     "0.17"
+    ],
+    [
+     "E",
+     "T_cam<-ego row 1",
+     "+0.0245  -0.9996  -0.0163  +0.0051"
+    ],
+    [
+     "E",
+     "T_cam<-ego row 2",
+     "-0.0192  +0.0158  -0.9997  +1.5205"
+    ],
+    [
+     "E",
+     "T_cam<-ego row 3",
+     "+0.9995  +0.0248  -0.0188  -1.6923"
+    ]
+   ],
+   "accepted": false,
+   "est_deg": [
+    0.96,
+    0.78,
+    1.08
+   ],
+   "truth_deg": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "residual_deg": [
+    0.04,
+    0.22,
+    -0.08
+   ],
+   "confidence": 0.1726
+  },
+  {
+   "t": 5.2625,
+   "image": "calib_0007.jpg",
+   "k": 104,
+   "rows": [
+    [
+     "Input",
+     "LiDAR sweep (LIDAR_TOP)",
+     "#104  t = 5.248 s"
+    ],
+    [
+     "Input",
+     "Camera image (CAM_FRONT)",
+     "t = 5.262 s  (dt +15 ms)"
+    ],
+    [
+     "Input",
+     "Result available at",
+     "t = 5.262 s"
+    ],
+    [
+     "L1",
+     "Points in current sweep",
+     "34720"
+    ],
+    [
+     "L2",
+     "Points after local mapping (3 sweeps)",
+     "104192"
+    ],
+    [
+     "L3",
+     "Range-jump points vertical / horizontal",
+     "3201 / 23862"
+    ],
+    [
+     "L4",
+     "Kept line points vertical / horizontal",
+     "296 / 2745"
+    ],
+    [
+     "C1",
+     "Image size",
+     "1600 x 900 px"
+    ],
+    [
+     "C3",
+     "LSD segments all / >= 8 px",
+     "3995 / 3132"
+    ],
+    [
+     "C4",
+     "Segments kept (>= 20 px)",
+     "686"
+    ],
+    [
+     "O",
+     "Sliding window",
+     "9 of 9 updates"
+    ],
+    [
+     "O",
+     "Window score coarse map (w 10 px) start -> end",
+     "0.2266 -> 0.2266"
+    ],
+    [
+     "O",
+     "Window score fine map (w 4 px) start -> end",
+     "0.2541 -> 0.2547"
+    ],
+    [
+     "O",
+     "Accepted steps coarse / fine",
+     "0 / 1"
+    ],
+    [
+     "O",
+     "Fine-map score: current -> candidate",
+     "0.2541 -> 0.2547  (+0.2 %)"
+    ],
+    [
+     "O",
+     "Decision (gate 5 % score gain)",
+     "kept current extrinsics"
+    ],
+    [
+     "O",
+     "Updates applied so far",
+     "2 of 8"
+    ],
+    [
+     "E",
+     "Correction roll / pitch / yaw [deg]",
+     "-0.960 / -0.780 / -1.080"
+    ],
+    [
+     "E",
+     "Estimated mounting error r / p / y [deg]",
+     "+0.960 / +0.780 / +1.080"
+    ],
+    [
+     "E",
+     "Injected mounting error r / p / y [deg]",
+     "+1.000 / +1.000 / +1.000"
+    ],
+    [
+     "E",
+     "Residual error r / p / y [deg]",
+     "+0.040 / +0.220 / -0.080"
+    ],
+    [
+     "E",
+     "Confidence (share of points on lines)",
+     "0.24"
+    ],
+    [
+     "E",
+     "T_cam<-ego row 1",
+     "+0.0245  -0.9996  -0.0163  +0.0051"
+    ],
+    [
+     "E",
+     "T_cam<-ego row 2",
+     "-0.0192  +0.0158  -0.9997  +1.5205"
+    ],
+    [
+     "E",
+     "T_cam<-ego row 3",
+     "+0.9995  +0.0248  -0.0188  -1.6923"
+    ]
+   ],
+   "accepted": false,
+   "est_deg": [
+    0.96,
+    0.78,
+    1.08
+   ],
+   "truth_deg": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "residual_deg": [
+    0.04,
+    0.22,
+    -0.08
+   ],
+   "confidence": 0.2406
+  },
+  {
+   "t": 5.4625,
+   "image": "calib_0008.jpg",
+   "k": 108,
+   "rows": [
+    [
+     "Input",
+     "LiDAR sweep (LIDAR_TOP)",
+     "#108  t = 5.448 s"
+    ],
+    [
+     "Input",
+     "Camera image (CAM_FRONT)",
+     "t = 5.462 s  (dt +15 ms)"
+    ],
+    [
+     "Input",
+     "Result available at",
+     "t = 5.462 s"
+    ],
+    [
+     "L1",
+     "Points in current sweep",
+     "34688"
+    ],
+    [
+     "L2",
+     "Points after local mapping (3 sweeps)",
+     "104096"
+    ],
+    [
+     "L3",
+     "Range-jump points vertical / horizontal",
+     "3052 / 24801"
+    ],
+    [
+     "L4",
+     "Kept line points vertical / horizontal",
+     "448 / 2411"
+    ],
+    [
+     "C1",
+     "Image size",
+     "1600 x 900 px"
+    ],
+    [
+     "C3",
+     "LSD segments all / >= 8 px",
+     "3932 / 3053"
+    ],
+    [
+     "C4",
+     "Segments kept (>= 20 px)",
+     "652"
+    ],
+    [
+     "O",
+     "Sliding window",
+     "9 of 9 updates"
+    ],
+    [
+     "O",
+     "Window score coarse map (w 10 px) start -> end",
+     "0.2066 -> 0.2066"
+    ],
+    [
+     "O",
+     "Window score fine map (w 4 px) start -> end",
+     "0.2302 -> 0.2302"
+    ],
+    [
+     "O",
+     "Accepted steps coarse / fine",
+     "0 / 0"
+    ],
+    [
+     "O",
+     "Fine-map score: current -> candidate",
+     "0.2302 -> 0.2302  (+0.0 %)"
+    ],
+    [
+     "O",
+     "Decision (gate 5 % score gain)",
+     "kept current extrinsics"
+    ],
+    [
+     "O",
+     "Updates applied so far",
+     "2 of 9"
+    ],
+    [
+     "E",
+     "Correction roll / pitch / yaw [deg]",
+     "-0.960 / -0.780 / -1.080"
+    ],
+    [
+     "E",
+     "Estimated mounting error r / p / y [deg]",
+     "+0.960 / +0.780 / +1.080"
+    ],
+    [
+     "E",
+     "Injected mounting error r / p / y [deg]",
+     "+1.000 / +1.000 / +1.000"
+    ],
+    [
+     "E",
+     "Residual error r / p / y [deg]",
+     "+0.040 / +0.220 / -0.080"
+    ],
+    [
+     "E",
+     "Confidence (share of points on lines)",
+     "0.16"
+    ],
+    [
+     "E",
+     "T_cam<-ego row 1",
+     "+0.0245  -0.9996  -0.0163  +0.0051"
+    ],
+    [
+     "E",
+     "T_cam<-ego row 2",
+     "-0.0192  +0.0158  -0.9997  +1.5205"
+    ],
+    [
+     "E",
+     "T_cam<-ego row 3",
+     "+0.9995  +0.0248  -0.0188  -1.6923"
+    ]
+   ],
+   "accepted": false,
+   "est_deg": [
+    0.96,
+    0.78,
+    1.08
+   ],
+   "truth_deg": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "residual_deg": [
+    0.04,
+    0.22,
+    -0.08
+   ],
+   "confidence": 0.1605
+  },
+  {
+   "t": 5.8625,
+   "image": "calib_0009.jpg",
+   "k": 116,
+   "rows": [
+    [
+     "Input",
+     "LiDAR sweep (LIDAR_TOP)",
+     "#116  t = 5.848 s"
+    ],
+    [
+     "Input",
+     "Camera image (CAM_FRONT)",
+     "t = 5.862 s  (dt +15 ms)"
+    ],
+    [
+     "Input",
+     "Result available at",
+     "t = 5.862 s"
+    ],
+    [
+     "L1",
+     "Points in current sweep",
+     "34752"
+    ],
+    [
+     "L2",
+     "Points after local mapping (3 sweeps)",
+     "104256"
+    ],
+    [
+     "L3",
+     "Range-jump points vertical / horizontal",
+     "3039 / 25545"
+    ],
+    [
+     "L4",
+     "Kept line points vertical / horizontal",
+     "550 / 6535"
+    ],
+    [
+     "C1",
+     "Image size",
+     "1600 x 900 px"
+    ],
+    [
+     "C3",
+     "LSD segments all / >= 8 px",
+     "4016 / 3085"
+    ],
+    [
+     "C4",
+     "Segments kept (>= 20 px)",
+     "580"
+    ],
+    [
+     "O",
+     "Sliding window",
+     "9 of 9 updates"
+    ],
+    [
+     "O",
+     "Window score coarse map (w 10 px) start -> end",
+     "0.1975 -> 0.1975"
+    ],
+    [
+     "O",
+     "Window score fine map (w 4 px) start -> end",
+     "0.2176 -> 0.2176"
+    ],
+    [
+     "O",
+     "Accepted steps coarse / fine",
+     "0 / 0"
+    ],
+    [
+     "O",
+     "Fine-map score: current -> candidate",
+     "0.2176 -> 0.2176  (+0.0 %)"
+    ],
+    [
+     "O",
+     "Decision (gate 5 % score gain)",
+     "kept current extrinsics"
+    ],
+    [
+     "O",
+     "Updates applied so far",
+     "2 of 10"
+    ],
+    [
+     "E",
+     "Correction roll / pitch / yaw [deg]",
+     "-0.960 / -0.780 / -1.080"
+    ],
+    [
+     "E",
+     "Estimated mounting error r / p / y [deg]",
+     "+0.960 / +0.780 / +1.080"
+    ],
+    [
+     "E",
+     "Injected mounting error r / p / y [deg]",
+     "+1.000 / +1.000 / +1.000"
+    ],
+    [
+     "E",
+     "Residual error r / p / y [deg]",
+     "+0.040 / +0.220 / -0.080"
+    ],
+    [
+     "E",
+     "Confidence (share of points on lines)",
+     "0.08"
+    ],
+    [
+     "E",
+     "T_cam<-ego row 1",
+     "+0.0245  -0.9996  -0.0163  +0.0051"
+    ],
+    [
+     "E",
+     "T_cam<-ego row 2",
+     "-0.0192  +0.0158  -0.9997  +1.5205"
+    ],
+    [
+     "E",
+     "T_cam<-ego row 3",
+     "+0.9995  +0.0248  -0.0188  -1.6923"
+    ]
+   ],
+   "accepted": false,
+   "est_deg": [
+    0.96,
+    0.78,
+    1.08
+   ],
+   "truth_deg": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "residual_deg": [
+    0.04,
+    0.22,
+    -0.08
+   ],
+   "confidence": 0.0816
+  },
+  {
+   "t": 6.2625,
+   "image": "calib_0010.jpg",
+   "k": 124,
+   "rows": [
+    [
+     "Input",
+     "LiDAR sweep (LIDAR_TOP)",
+     "#124  t = 6.248 s"
+    ],
+    [
+     "Input",
+     "Camera image (CAM_FRONT)",
+     "t = 6.262 s  (dt +14 ms)"
+    ],
+    [
+     "Input",
+     "Result available at",
+     "t = 6.262 s"
+    ],
+    [
+     "L1",
+     "Points in current sweep",
+     "34720"
+    ],
+    [
+     "L2",
+     "Points after local mapping (3 sweeps)",
+     "104256"
+    ],
+    [
+     "L3",
+     "Range-jump points vertical / horizontal",
+     "3182 / 27123"
+    ],
+    [
+     "L4",
+     "Kept line points vertical / horizontal",
+     "628 / 5052"
+    ],
+    [
+     "C1",
+     "Image size",
+     "1600 x 900 px"
+    ],
+    [
+     "C3",
+     "LSD segments all / >= 8 px",
+     "3440 / 2712"
+    ],
+    [
+     "C4",
+     "Segments kept (>= 20 px)",
+     "568"
+    ],
+    [
+     "O",
+     "Sliding window",
+     "9 of 9 updates"
+    ],
+    [
+     "O",
+     "Window score coarse map (w 10 px) start -> end",
+     "0.1897 -> 0.1897"
+    ],
+    [
+     "O",
+     "Window score fine map (w 4 px) start -> end",
+     "0.2055 -> 0.2062"
+    ],
+    [
+     "O",
+     "Accepted steps coarse / fine",
+     "0 / 3"
+    ],
+    [
+     "O",
+     "Fine-map score: current -> candidate",
+     "0.2055 -> 0.2062  (+0.3 %)"
+    ],
+    [
+     "O",
+     "Decision (gate 5 % score gain)",
+     "kept current extrinsics"
+    ],
+    [
+     "O",
+     "Updates applied so far",
+     "2 of 11"
+    ],
+    [
+     "E",
+     "Correction roll / pitch / yaw [deg]",
+     "-0.960 / -0.780 / -1.080"
+    ],
+    [
+     "E",
+     "Estimated mounting error r / p / y [deg]",
+     "+0.960 / +0.780 / +1.080"
+    ],
+    [
+     "E",
+     "Injected mounting error r / p / y [deg]",
+     "+1.000 / +1.000 / +1.000"
+    ],
+    [
+     "E",
+     "Residual error r / p / y [deg]",
+     "+0.040 / +0.220 / -0.080"
+    ],
+    [
+     "E",
+     "Confidence (share of points on lines)",
+     "0.31"
+    ],
+    [
+     "E",
+     "T_cam<-ego row 1",
+     "+0.0245  -0.9996  -0.0163  +0.0051"
+    ],
+    [
+     "E",
+     "T_cam<-ego row 2",
+     "-0.0192  +0.0158  -0.9997  +1.5205"
+    ],
+    [
+     "E",
+     "T_cam<-ego row 3",
+     "+0.9995  +0.0248  -0.0188  -1.6923"
+    ]
+   ],
+   "accepted": false,
+   "est_deg": [
+    0.96,
+    0.78,
+    1.08
+   ],
+   "truth_deg": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "residual_deg": [
+    0.04,
+    0.22,
+    -0.08
+   ],
+   "confidence": 0.3097
+  },
+  {
+   "t": 6.4625,
+   "image": "calib_0011.jpg",
+   "k": 128,
+   "rows": [
+    [
+     "Input",
+     "LiDAR sweep (LIDAR_TOP)",
+     "#128  t = 6.448 s"
+    ],
+    [
+     "Input",
+     "Camera image (CAM_FRONT)",
+     "t = 6.462 s  (dt +14 ms)"
+    ],
+    [
+     "Input",
+     "Result available at",
+     "t = 6.462 s"
+    ],
+    [
+     "L1",
+     "Points in current sweep",
+     "34720"
+    ],
+    [
+     "L2",
+     "Points after local mapping (3 sweeps)",
+     "104192"
+    ],
+    [
+     "L3",
+     "Range-jump points vertical / horizontal",
+     "3262 / 27596"
+    ],
+    [
+     "L4",
+     "Kept line points vertical / horizontal",
+     "584 / 6343"
+    ],
+    [
+     "C1",
+     "Image size",
+     "1600 x 900 px"
+    ],
+    [
+     "C3",
+     "LSD segments all / >= 8 px",
+     "3144 / 2470"
+    ],
+    [
+     "C4",
+     "Segments kept (>= 20 px)",
+     "523"
+    ],
+    [
+     "O",
+     "Sliding window",
+     "9 of 9 updates"
+    ],
+    [
+     "O",
+     "Window score coarse map (w 10 px) start -> end",
+     "0.1633 -> 0.1633"
+    ],
+    [
+     "O",
+     "Window score fine map (w 4 px) start -> end",
+     "0.1753 -> 0.1770"
+    ],
+    [
+     "O",
+     "Accepted steps coarse / fine",
+     "0 / 3"
+    ],
+    [
+     "O",
+     "Fine-map score: current -> candidate",
+     "0.1753 -> 0.1770  (+1.0 %)"
+    ],
+    [
+     "O",
+     "Decision (gate 5 % score gain)",
+     "kept current extrinsics"
+    ],
+    [
+     "O",
+     "Updates applied so far",
+     "2 of 12"
+    ],
+    [
+     "E",
+     "Correction roll / pitch / yaw [deg]",
+     "-0.960 / -0.780 / -1.080"
+    ],
+    [
+     "E",
+     "Estimated mounting error r / p / y [deg]",
+     "+0.960 / +0.780 / +1.080"
+    ],
+    [
+     "E",
+     "Injected mounting error r / p / y [deg]",
+     "+1.000 / +1.000 / +1.000"
+    ],
+    [
+     "E",
+     "Residual error r / p / y [deg]",
+     "+0.040 / +0.220 / -0.080"
+    ],
+    [
+     "E",
+     "Confidence (share of points on lines)",
+     "0.13"
+    ],
+    [
+     "E",
+     "T_cam<-ego row 1",
+     "+0.0245  -0.9996  -0.0163  +0.0051"
+    ],
+    [
+     "E",
+     "T_cam<-ego row 2",
+     "-0.0192  +0.0158  -0.9997  +1.5205"
+    ],
+    [
+     "E",
+     "T_cam<-ego row 3",
+     "+0.9995  +0.0248  -0.0188  -1.6923"
+    ]
+   ],
+   "accepted": false,
+   "est_deg": [
+    0.96,
+    0.78,
+    1.08
+   ],
+   "truth_deg": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "residual_deg": [
+    0.04,
+    0.22,
+    -0.08
+   ],
+   "confidence": 0.1282
+  },
+  {
+   "t": 6.8625,
+   "image": "calib_0012.jpg",
+   "k": 136,
+   "rows": [
+    [
+     "Input",
+     "LiDAR sweep (LIDAR_TOP)",
+     "#136  t = 6.848 s"
+    ],
+    [
+     "Input",
+     "Camera image (CAM_FRONT)",
+     "t = 6.862 s  (dt +14 ms)"
+    ],
+    [
+     "Input",
+     "Result available at",
+     "t = 6.862 s"
+    ],
+    [
+     "L1",
+     "Points in current sweep",
+     "34720"
+    ],
+    [
+     "L2",
+     "Points after local mapping (3 sweeps)",
+     "104160"
+    ],
+    [
+     "L3",
+     "Range-jump points vertical / horizontal",
+     "3146 / 27524"
+    ],
+    [
+     "L4",
+     "Kept line points vertical / horizontal",
+     "502 / 3822"
+    ],
+    [
+     "C1",
+     "Image size",
+     "1600 x 900 px"
+    ],
+    [
+     "C3",
+     "LSD segments all / >= 8 px",
+     "2933 / 2280"
+    ],
+    [
+     "C4",
+     "Segments kept (>= 20 px)",
+     "471"
+    ],
+    [
+     "O",
+     "Sliding window",
+     "9 of 9 updates"
+    ],
+    [
+     "O",
+     "Window score coarse map (w 10 px) start -> end",
+     "0.1805 -> 0.1805"
+    ],
+    [
+     "O",
+     "Window score fine map (w 4 px) start -> end",
+     "0.1875 -> 0.1931"
+    ],
+    [
+     "O",
+     "Accepted steps coarse / fine",
+     "0 / 6"
+    ],
+    [
+     "O",
+     "Fine-map score: current -> candidate",
+     "0.1875 -> 0.1931  (+3.0 %)"
+    ],
+    [
+     "O",
+     "Decision (gate 5 % score gain)",
+     "kept current extrinsics"
+    ],
+    [
+     "O",
+     "Updates applied so far",
+     "2 of 13"
+    ],
+    [
+     "E",
+     "Correction roll / pitch / yaw [deg]",
+     "-0.960 / -0.780 / -1.080"
+    ],
+    [
+     "E",
+     "Estimated mounting error r / p / y [deg]",
+     "+0.960 / +0.780 / +1.080"
+    ],
+    [
+     "E",
+     "Injected mounting error r / p / y [deg]",
+     "+1.000 / +1.000 / +1.000"
+    ],
+    [
+     "E",
+     "Residual error r / p / y [deg]",
+     "+0.040 / +0.220 / -0.080"
+    ],
+    [
+     "E",
+     "Confidence (share of points on lines)",
+     "0.18"
+    ],
+    [
+     "E",
+     "T_cam<-ego row 1",
+     "+0.0245  -0.9996  -0.0163  +0.0051"
+    ],
+    [
+     "E",
+     "T_cam<-ego row 2",
+     "-0.0192  +0.0158  -0.9997  +1.5205"
+    ],
+    [
+     "E",
+     "T_cam<-ego row 3",
+     "+0.9995  +0.0248  -0.0188  -1.6923"
+    ]
+   ],
+   "accepted": false,
+   "est_deg": [
+    0.96,
+    0.78,
+    1.08
+   ],
+   "truth_deg": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "residual_deg": [
+    0.04,
+    0.22,
+    -0.08
+   ],
+   "confidence": 0.1786
+  },
+  {
+   "t": 7.2625,
+   "image": "calib_0013.jpg",
+   "k": 144,
+   "rows": [
+    [
+     "Input",
+     "LiDAR sweep (LIDAR_TOP)",
+     "#144  t = 7.248 s"
+    ],
+    [
+     "Input",
+     "Camera image (CAM_FRONT)",
+     "t = 7.262 s  (dt +14 ms)"
+    ],
+    [
+     "Input",
+     "Result available at",
+     "t = 7.262 s"
+    ],
+    [
+     "L1",
+     "Points in current sweep",
+     "34752"
+    ],
+    [
+     "L2",
+     "Points after local mapping (3 sweeps)",
+     "104256"
+    ],
+    [
+     "L3",
+     "Range-jump points vertical / horizontal",
+     "3125 / 27729"
+    ],
+    [
+     "L4",
+     "Kept line points vertical / horizontal",
+     "472 / 2707"
+    ],
+    [
+     "C1",
+     "Image size",
+     "1600 x 900 px"
+    ],
+    [
+     "C3",
+     "LSD segments all / >= 8 px",
+     "3064 / 2426"
+    ],
+    [
+     "C4",
+     "Segments kept (>= 20 px)",
+     "538"
+    ],
+    [
+     "O",
+     "Sliding window",
+     "9 of 9 updates"
+    ],
+    [
+     "O",
+     "Window score coarse map (w 10 px) start -> end",
+     "0.1547 -> 0.1559"
+    ],
+    [
+     "O",
+     "Window score fine map (w 4 px) start -> end",
+     "0.1577 -> 0.1618"
+    ],
+    [
+     "O",
+     "Accepted steps coarse / fine",
+     "1 / 5"
+    ],
+    [
+     "O",
+     "Fine-map score: current -> candidate",
+     "0.1563 -> 0.1618  (+3.5 %)"
+    ],
+    [
+     "O",
+     "Decision (gate 5 % score gain)",
+     "kept current extrinsics"
+    ],
+    [
+     "O",
+     "Updates applied so far",
+     "2 of 14"
+    ],
+    [
+     "E",
+     "Correction roll / pitch / yaw [deg]",
+     "-0.960 / -0.780 / -1.080"
+    ],
+    [
+     "E",
+     "Estimated mounting error r / p / y [deg]",
+     "+0.960 / +0.780 / +1.080"
+    ],
+    [
+     "E",
+     "Injected mounting error r / p / y [deg]",
+     "+1.000 / +1.000 / +1.000"
+    ],
+    [
+     "E",
+     "Residual error r / p / y [deg]",
+     "+0.040 / +0.220 / -0.080"
+    ],
+    [
+     "E",
+     "Confidence (share of points on lines)",
+     "0.19"
+    ],
+    [
+     "E",
+     "T_cam<-ego row 1",
+     "+0.0245  -0.9996  -0.0163  +0.0051"
+    ],
+    [
+     "E",
+     "T_cam<-ego row 2",
+     "-0.0192  +0.0158  -0.9997  +1.5205"
+    ],
+    [
+     "E",
+     "T_cam<-ego row 3",
+     "+0.9995  +0.0248  -0.0188  -1.6923"
+    ]
+   ],
+   "accepted": false,
+   "est_deg": [
+    0.96,
+    0.78,
+    1.08
+   ],
+   "truth_deg": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "residual_deg": [
+    0.04,
+    0.22,
+    -0.08
+   ],
+   "confidence": 0.1872
+  },
+  {
+   "t": 7.4625,
+   "image": "calib_0014.jpg",
+   "k": 148,
+   "rows": [
+    [
+     "Input",
+     "LiDAR sweep (LIDAR_TOP)",
+     "#148  t = 7.448 s"
+    ],
+    [
+     "Input",
+     "Camera image (CAM_FRONT)",
+     "t = 7.462 s  (dt +14 ms)"
+    ],
+    [
+     "Input",
+     "Result available at",
+     "t = 7.462 s"
+    ],
+    [
+     "L1",
+     "Points in current sweep",
+     "34784"
+    ],
+    [
+     "L2",
+     "Points after local mapping (3 sweeps)",
+     "104288"
+    ],
+    [
+     "L3",
+     "Range-jump points vertical / horizontal",
+     "3189 / 27844"
+    ],
+    [
+     "L4",
+     "Kept line points vertical / horizontal",
+     "520 / 2740"
+    ],
+    [
+     "C1",
+     "Image size",
+     "1600 x 900 px"
+    ],
+    [
+     "C3",
+     "LSD segments all / >= 8 px",
+     "2898 / 2332"
+    ],
+    [
+     "C4",
+     "Segments kept (>= 20 px)",
+     "563"
+    ],
+    [
+     "O",
+     "Sliding window",
+     "9 of 9 updates"
+    ],
+    [
+     "O",
+     "Window score coarse map (w 10 px) start -> end",
+     "0.1285 -> 0.1311"
+    ],
+    [
+     "O",
+     "Window score fine map (w 4 px) start -> end",
+     "0.1341 -> 0.1376"
+    ],
+    [
+     "O",
+     "Accepted steps coarse / fine",
+     "1 / 3"
+    ],
+    [
+     "O",
+     "Fine-map score: current -> candidate",
+     "0.1307 -> 0.1376  (+5.3 %)"
+    ],
+    [
+     "O",
+     "Decision (gate 5 % score gain)",
+     "APPLIED: extrinsics updated"
+    ],
+    [
+     "O",
+     "Updates applied so far",
+     "3 of 15"
+    ],
+    [
+     "E",
+     "Correction roll / pitch / yaw [deg]",
+     "-1.200 / -0.840 / -1.080"
+    ],
+    [
+     "E",
+     "Estimated mounting error r / p / y [deg]",
+     "+1.200 / +0.840 / +1.080"
+    ],
+    [
+     "E",
+     "Injected mounting error r / p / y [deg]",
+     "+1.000 / +1.000 / +1.000"
+    ],
+    [
+     "E",
+     "Residual error r / p / y [deg]",
+     "-0.200 / +0.160 / -0.080"
+    ],
+    [
+     "E",
+     "Confidence (share of points on lines)",
+     "0.28"
+    ],
+    [
+     "E",
+     "T_cam<-ego row 1",
+     "+0.0245  -0.9995  -0.0205  +0.0051"
+    ],
+    [
+     "E",
+     "T_cam<-ego row 2",
+     "-0.0203  +0.0200  -0.9996  +1.5205"
+    ],
+    [
+     "E",
+     "T_cam<-ego row 3",
+     "+0.9995  +0.0249  -0.0198  -1.6923"
+    ]
+   ],
+   "accepted": true,
+   "est_deg": [
+    1.2,
+    0.84,
+    1.08
+   ],
+   "truth_deg": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "residual_deg": [
+    -0.2,
+    0.16,
+    -0.08
+   ],
+   "confidence": 0.2834
+  },
+  {
+   "t": 7.8625,
+   "image": "calib_0015.jpg",
+   "k": 156,
+   "rows": [
+    [
+     "Input",
+     "LiDAR sweep (LIDAR_TOP)",
+     "#156  t = 7.849 s"
+    ],
+    [
+     "Input",
+     "Camera image (CAM_FRONT)",
+     "t = 7.862 s  (dt +14 ms)"
+    ],
+    [
+     "Input",
+     "Result available at",
+     "t = 7.862 s"
+    ],
+    [
+     "L1",
+     "Points in current sweep",
+     "34720"
+    ],
+    [
+     "L2",
+     "Points after local mapping (3 sweeps)",
+     "104160"
+    ],
+    [
+     "L3",
+     "Range-jump points vertical / horizontal",
+     "3423 / 26830"
+    ],
+    [
+     "L4",
+     "Kept line points vertical / horizontal",
+     "475 / 4221"
+    ],
+    [
+     "C1",
+     "Image size",
+     "1600 x 900 px"
+    ],
+    [
+     "C3",
+     "LSD segments all / >= 8 px",
+     "3075 / 2468"
+    ],
+    [
+     "C4",
+     "Segments kept (>= 20 px)",
+     "654"
+    ],
+    [
+     "O",
+     "Sliding window",
+     "9 of 9 updates"
+    ],
+    [
+     "O",
+     "Window score coarse map (w 10 px) start -> end",
+     "0.0995 -> 0.1081"
+    ],
+    [
+     "O",
+     "Window score fine map (w 4 px) start -> end",
+     "0.1140 -> 0.1182"
+    ],
+    [
+     "O",
+     "Accepted steps coarse / fine",
+     "6 / 5"
+    ],
+    [
+     "O",
+     "Fine-map score: current -> candidate",
+     "0.1068 -> 0.1182  (+10.7 %)"
+    ],
+    [
+     "O",
+     "Decision (gate 5 % score gain)",
+     "APPLIED: extrinsics updated"
+    ],
+    [
+     "O",
+     "Updates applied so far",
+     "4 of 16"
+    ],
+    [
+     "E",
+     "Correction roll / pitch / yaw [deg]",
+     "-0.060 / -1.440 / -1.020"
+    ],
+    [
+     "E",
+     "Estimated mounting error r / p / y [deg]",
+     "+0.060 / +1.440 / +1.020"
+    ],
+    [
+     "E",
+     "Injected mounting error r / p / y [deg]",
+     "+1.000 / +1.000 / +1.000"
+    ],
+    [
+     "E",
+     "Residual error r / p / y [deg]",
+     "+0.940 / -0.440 / -0.020"
+    ],
+    [
+     "E",
+     "Confidence (share of points on lines)",
+     "0.24"
+    ],
+    [
+     "E",
+     "T_cam<-ego row 1",
+     "+0.0235  -0.9997  -0.0008  +0.0051"
+    ],
+    [
+     "E",
+     "T_cam<-ego row 2",
+     "-0.0307  +0.0001  -0.9995  +1.5205"
+    ],
+    [
+     "E",
+     "T_cam<-ego row 3",
+     "+0.9993  +0.0235  -0.0307  -1.6923"
+    ]
+   ],
+   "accepted": true,
+   "est_deg": [
+    0.06,
+    1.44,
+    1.02
+   ],
+   "truth_deg": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "residual_deg": [
+    0.94,
+    -0.44,
+    -0.02
+   ],
+   "confidence": 0.2387
+  },
+  {
+   "t": 8.2625,
+   "image": "calib_0016.jpg",
+   "k": 164,
+   "rows": [
+    [
+     "Input",
+     "LiDAR sweep (LIDAR_TOP)",
+     "#164  t = 8.249 s"
+    ],
+    [
+     "Input",
+     "Camera image (CAM_FRONT)",
+     "t = 8.262 s  (dt +14 ms)"
+    ],
+    [
+     "Input",
+     "Result available at",
+     "t = 8.262 s"
+    ],
+    [
+     "L1",
+     "Points in current sweep",
+     "34720"
+    ],
+    [
+     "L2",
+     "Points after local mapping (3 sweeps)",
+     "104128"
+    ],
+    [
+     "L3",
+     "Range-jump points vertical / horizontal",
+     "3301 / 25784"
+    ],
+    [
+     "L4",
+     "Kept line points vertical / horizontal",
+     "402 / 3379"
+    ],
+    [
+     "C1",
+     "Image size",
+     "1600 x 900 px"
+    ],
+    [
+     "C3",
+     "LSD segments all / >= 8 px",
+     "3178 / 2527"
+    ],
+    [
+     "C4",
+     "Segments kept (>= 20 px)",
+     "696"
+    ],
+    [
+     "O",
+     "Sliding window",
+     "9 of 9 updates"
+    ],
+    [
+     "O",
+     "Window score coarse map (w 10 px) start -> end",
+     "0.0997 -> 0.1003"
+    ],
+    [
+     "O",
+     "Window score fine map (w 4 px) start -> end",
+     "0.1024 -> 0.1039"
+    ],
+    [
+     "O",
+     "Accepted steps coarse / fine",
+     "1 / 3"
+    ],
+    [
+     "O",
+     "Fine-map score: current -> candidate",
+     "0.1041 -> 0.1039  (-0.1 %)"
+    ],
+    [
+     "O",
+     "Decision (gate 5 % score gain)",
+     "kept current extrinsics"
+    ],
+    [
+     "O",
+     "Updates applied so far",
+     "4 of 17"
+    ],
+    [
+     "E",
+     "Correction roll / pitch / yaw [deg]",
+     "-0.060 / -1.440 / -1.020"
+    ],
+    [
+     "E",
+     "Estimated mounting error r / p / y [deg]",
+     "+0.060 / +1.440 / +1.020"
+    ],
+    [
+     "E",
+     "Injected mounting error r / p / y [deg]",
+     "+1.000 / +1.000 / +1.000"
+    ],
+    [
+     "E",
+     "Residual error r / p / y [deg]",
+     "+0.940 / -0.440 / -0.020"
+    ],
+    [
+     "E",
+     "Confidence (share of points on lines)",
+     "0.19"
+    ],
+    [
+     "E",
+     "T_cam<-ego row 1",
+     "+0.0235  -0.9997  -0.0008  +0.0051"
+    ],
+    [
+     "E",
+     "T_cam<-ego row 2",
+     "-0.0307  +0.0001  -0.9995  +1.5205"
+    ],
+    [
+     "E",
+     "T_cam<-ego row 3",
+     "+0.9993  +0.0235  -0.0307  -1.6923"
+    ]
+   ],
+   "accepted": false,
+   "est_deg": [
+    0.06,
+    1.44,
+    1.02
+   ],
+   "truth_deg": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "residual_deg": [
+    0.94,
+    -0.44,
+    -0.02
+   ],
+   "confidence": 0.1853
+  },
+  {
+   "t": 8.4625,
+   "image": "calib_0017.jpg",
+   "k": 168,
+   "rows": [
+    [
+     "Input",
+     "LiDAR sweep (LIDAR_TOP)",
+     "#168  t = 8.449 s"
+    ],
+    [
+     "Input",
+     "Camera image (CAM_FRONT)",
+     "t = 8.462 s  (dt +14 ms)"
+    ],
+    [
+     "Input",
+     "Result available at",
+     "t = 8.462 s"
+    ],
+    [
+     "L1",
+     "Points in current sweep",
+     "34720"
+    ],
+    [
+     "L2",
+     "Points after local mapping (3 sweeps)",
+     "104096"
+    ],
+    [
+     "L3",
+     "Range-jump points vertical / horizontal",
+     "3358 / 25414"
+    ],
+    [
+     "L4",
+     "Kept line points vertical / horizontal",
+     "327 / 3981"
+    ],
+    [
+     "C1",
+     "Image size",
+     "1600 x 900 px"
+    ],
+    [
+     "C3",
+     "LSD segments all / >= 8 px",
+     "3094 / 2426"
+    ],
+    [
+     "C4",
+     "Segments kept (>= 20 px)",
+     "600"
+    ],
+    [
+     "O",
+     "Sliding window",
+     "9 of 9 updates"
+    ],
+    [
+     "O",
+     "Window score coarse map (w 10 px) start -> end",
+     "0.1034 -> 0.1035"
+    ],
+    [
+     "O",
+     "Window score fine map (w 4 px) start -> end",
+     "0.1051 -> 0.1080"
+    ],
+    [
+     "O",
+     "Accepted steps coarse / fine",
+     "1 / 5"
+    ],
+    [
+     "O",
+     "Fine-map score: current -> candidate",
+     "0.1078 -> 0.1080  (+0.2 %)"
+    ],
+    [
+     "O",
+     "Decision (gate 5 % score gain)",
+     "kept current extrinsics"
+    ],
+    [
+     "O",
+     "Updates applied so far",
+     "4 of 18"
+    ],
+    [
+     "E",
+     "Correction roll / pitch / yaw [deg]",
+     "-0.060 / -1.440 / -1.020"
+    ],
+    [
+     "E",
+     "Estimated mounting error r / p / y [deg]",
+     "+0.060 / +1.440 / +1.020"
+    ],
+    [
+     "E",
+     "Injected mounting error r / p / y [deg]",
+     "+1.000 / +1.000 / +1.000"
+    ],
+    [
+     "E",
+     "Residual error r / p / y [deg]",
+     "+0.940 / -0.440 / -0.020"
+    ],
+    [
+     "E",
+     "Confidence (share of points on lines)",
+     "0.14"
+    ],
+    [
+     "E",
+     "T_cam<-ego row 1",
+     "+0.0235  -0.9997  -0.0008  +0.0051"
+    ],
+    [
+     "E",
+     "T_cam<-ego row 2",
+     "-0.0307  +0.0001  -0.9995  +1.5205"
+    ],
+    [
+     "E",
+     "T_cam<-ego row 3",
+     "+0.9993  +0.0235  -0.0307  -1.6923"
+    ]
+   ],
+   "accepted": false,
+   "est_deg": [
+    0.06,
+    1.44,
+    1.02
+   ],
+   "truth_deg": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "residual_deg": [
+    0.94,
+    -0.44,
+    -0.02
+   ],
+   "confidence": 0.1433
+  },
+  {
+   "t": 8.8625,
+   "image": "calib_0018.jpg",
+   "k": 176,
+   "rows": [
+    [
+     "Input",
+     "LiDAR sweep (LIDAR_TOP)",
+     "#176  t = 8.849 s"
+    ],
+    [
+     "Input",
+     "Camera image (CAM_FRONT)",
+     "t = 8.862 s  (dt +14 ms)"
+    ],
+    [
+     "Input",
+     "Result available at",
+     "t = 8.862 s"
+    ],
+    [
+     "L1",
+     "Points in current sweep",
+     "34688"
+    ],
+    [
+     "L2",
+     "Points after local mapping (3 sweeps)",
+     "104064"
+    ],
+    [
+     "L3",
+     "Range-jump points vertical / horizontal",
+     "3180 / 22651"
+    ],
+    [
+     "L4",
+     "Kept line points vertical / horizontal",
+     "315 / 2836"
+    ],
+    [
+     "C1",
+     "Image size",
+     "1600 x 900 px"
+    ],
+    [
+     "C3",
+     "LSD segments all / >= 8 px",
+     "2776 / 2160"
+    ],
+    [
+     "C4",
+     "Segments kept (>= 20 px)",
+     "432"
+    ],
+    [
+     "O",
+     "Sliding window",
+     "9 of 9 updates"
+    ],
+    [
+     "O",
+     "Window score coarse map (w 10 px) start -> end",
+     "0.1187 -> 0.1190"
+    ],
+    [
+     "O",
+     "Window score fine map (w 4 px) start -> end",
+     "0.1216 -> 0.1246"
+    ],
+    [
+     "O",
+     "Accepted steps coarse / fine",
+     "1 / 6"
+    ],
+    [
+     "O",
+     "Fine-map score: current -> candidate",
+     "0.1246 -> 0.1246  (+0.0 %)"
+    ],
+    [
+     "O",
+     "Decision (gate 5 % score gain)",
+     "kept current extrinsics"
+    ],
+    [
+     "O",
+     "Updates applied so far",
+     "4 of 19"
+    ],
+    [
+     "E",
+     "Correction roll / pitch / yaw [deg]",
+     "-0.060 / -1.440 / -1.020"
+    ],
+    [
+     "E",
+     "Estimated mounting error r / p / y [deg]",
+     "+0.060 / +1.440 / +1.020"
+    ],
+    [
+     "E",
+     "Injected mounting error r / p / y [deg]",
+     "+1.000 / +1.000 / +1.000"
+    ],
+    [
+     "E",
+     "Residual error r / p / y [deg]",
+     "+0.940 / -0.440 / -0.020"
+    ],
+    [
+     "E",
+     "Confidence (share of points on lines)",
+     "0.25"
+    ],
+    [
+     "E",
+     "T_cam<-ego row 1",
+     "+0.0235  -0.9997  -0.0008  +0.0051"
+    ],
+    [
+     "E",
+     "T_cam<-ego row 2",
+     "-0.0307  +0.0001  -0.9995  +1.5205"
+    ],
+    [
+     "E",
+     "T_cam<-ego row 3",
+     "+0.9993  +0.0235  -0.0307  -1.6923"
+    ]
+   ],
+   "accepted": false,
+   "est_deg": [
+    0.06,
+    1.44,
+    1.02
+   ],
+   "truth_deg": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "residual_deg": [
+    0.94,
+    -0.44,
+    -0.02
+   ],
+   "confidence": 0.2476
+  },
+  {
+   "t": 9.2625,
+   "image": "calib_0019.jpg",
+   "k": 184,
+   "rows": [
+    [
+     "Input",
+     "LiDAR sweep (LIDAR_TOP)",
+     "#184  t = 9.248 s"
+    ],
+    [
+     "Input",
+     "Camera image (CAM_FRONT)",
+     "t = 9.262 s  (dt +15 ms)"
+    ],
+    [
+     "Input",
+     "Result available at",
+     "t = 9.262 s"
+    ],
+    [
+     "L1",
+     "Points in current sweep",
+     "34656"
+    ],
+    [
+     "L2",
+     "Points after local mapping (3 sweeps)",
+     "104000"
+    ],
+    [
+     "L3",
+     "Range-jump points vertical / horizontal",
+     "3262 / 22568"
+    ],
+    [
+     "L4",
+     "Kept line points vertical / horizontal",
+     "451 / 2322"
+    ],
+    [
+     "C1",
+     "Image size",
+     "1600 x 900 px"
+    ],
+    [
+     "C3",
+     "LSD segments all / >= 8 px",
+     "3009 / 2295"
+    ],
+    [
+     "C4",
+     "Segments kept (>= 20 px)",
+     "475"
+    ],
+    [
+     "O",
+     "Sliding window",
+     "9 of 9 updates"
+    ],
+    [
+     "O",
+     "Window score coarse map (w 10 px) start -> end",
+     "0.1349 -> 0.1376"
+    ],
+    [
+     "O",
+     "Window score fine map (w 4 px) start -> end",
+     "0.1426 -> 0.1440"
+    ],
+    [
+     "O",
+     "Accepted steps coarse / fine",
+     "1 / 1"
+    ],
+    [
+     "O",
+     "Fine-map score: current -> candidate",
+     "0.1404 -> 0.1440  (+2.6 %)"
+    ],
+    [
+     "O",
+     "Decision (gate 5 % score gain)",
+     "kept current extrinsics"
+    ],
+    [
+     "O",
+     "Updates applied so far",
+     "4 of 20"
+    ],
+    [
+     "E",
+     "Correction roll / pitch / yaw [deg]",
+     "-0.060 / -1.440 / -1.020"
+    ],
+    [
+     "E",
+     "Estimated mounting error r / p / y [deg]",
+     "+0.060 / +1.440 / +1.020"
+    ],
+    [
+     "E",
+     "Injected mounting error r / p / y [deg]",
+     "+1.000 / +1.000 / +1.000"
+    ],
+    [
+     "E",
+     "Residual error r / p / y [deg]",
+     "+0.940 / -0.440 / -0.020"
+    ],
+    [
+     "E",
+     "Confidence (share of points on lines)",
+     "0.15"
+    ],
+    [
+     "E",
+     "T_cam<-ego row 1",
+     "+0.0235  -0.9997  -0.0008  +0.0051"
+    ],
+    [
+     "E",
+     "T_cam<-ego row 2",
+     "-0.0307  +0.0001  -0.9995  +1.5205"
+    ],
+    [
+     "E",
+     "T_cam<-ego row 3",
+     "+0.9993  +0.0235  -0.0307  -1.6923"
+    ]
+   ],
+   "accepted": false,
+   "est_deg": [
+    0.06,
+    1.44,
+    1.02
+   ],
+   "truth_deg": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "residual_deg": [
+    0.94,
+    -0.44,
+    -0.02
+   ],
+   "confidence": 0.1489
+  },
+  {
+   "t": 9.4625,
+   "image": "calib_0020.jpg",
+   "k": 188,
+   "rows": [
+    [
+     "Input",
+     "LiDAR sweep (LIDAR_TOP)",
+     "#188  t = 9.447 s"
+    ],
+    [
+     "Input",
+     "Camera image (CAM_FRONT)",
+     "t = 9.462 s  (dt +15 ms)"
+    ],
+    [
+     "Input",
+     "Result available at",
+     "t = 9.462 s"
+    ],
+    [
+     "L1",
+     "Points in current sweep",
+     "34720"
+    ],
+    [
+     "L2",
+     "Points after local mapping (3 sweeps)",
+     "104128"
+    ],
+    [
+     "L3",
+     "Range-jump points vertical / horizontal",
+     "3281 / 22879"
+    ],
+    [
+     "L4",
+     "Kept line points vertical / horizontal",
+     "282 / 2040"
+    ],
+    [
+     "C1",
+     "Image size",
+     "1600 x 900 px"
+    ],
+    [
+     "C3",
+     "LSD segments all / >= 8 px",
+     "2947 / 2291"
+    ],
+    [
+     "C4",
+     "Segments kept (>= 20 px)",
+     "454"
+    ],
+    [
+     "O",
+     "Sliding window",
+     "9 of 9 updates"
+    ],
+    [
+     "O",
+     "Window score coarse map (w 10 px) start -> end",
+     "0.1382 -> 0.1699"
+    ],
+    [
+     "O",
+     "Window score fine map (w 4 px) start -> end",
+     "0.1788 -> 0.1809"
+    ],
+    [
+     "O",
+     "Accepted steps coarse / fine",
+     "3 / 3"
+    ],
+    [
+     "O",
+     "Fine-map score: current -> candidate",
+     "0.1376 -> 0.1809  (+31.5 %)"
+    ],
+    [
+     "O",
+     "Decision (gate 5 % score gain)",
+     "APPLIED: extrinsics updated"
+    ],
+    [
+     "O",
+     "Updates applied so far",
+     "5 of 21"
+    ],
+    [
+     "E",
+     "Correction roll / pitch / yaw [deg]",
+     "-0.840 / -2.280 / -0.720"
+    ],
+    [
+     "E",
+     "Estimated mounting error r / p / y [deg]",
+     "+0.840 / +2.280 / +0.720"
+    ],
+    [
+     "E",
+     "Injected mounting error r / p / y [deg]",
+     "+1.000 / +1.000 / +0.500"
+    ],
+    [
+     "E",
+     "Residual error r / p / y [deg]",
+     "+0.160 / -1.280 / -0.220"
+    ],
+    [
+     "E",
+     "Confidence (share of points on lines)",
+     "0.27"
+    ],
+    [
+     "E",
+     "T_cam<-ego row 1",
+     "+0.0183  -0.9997  -0.0146  +0.0051"
+    ],
+    [
+     "E",
+     "T_cam<-ego row 2",
+     "-0.0454  +0.0137  -0.9989  +1.5205"
+    ],
+    [
+     "E",
+     "T_cam<-ego row 3",
+     "+0.9988  +0.0189  -0.0451  -1.6923"
+    ]
+   ],
+   "accepted": true,
+   "est_deg": [
+    0.84,
+    2.28,
+    0.72
+   ],
+   "truth_deg": [
+    1.0,
+    1.0,
+    0.5
+   ],
+   "residual_deg": [
+    0.16,
+    -1.28,
+    -0.22
+   ],
+   "confidence": 0.2667
+  },
+  {
+   "t": 9.8625,
+   "image": "calib_0021.jpg",
+   "k": 196,
+   "rows": [
+    [
+     "Input",
+     "LiDAR sweep (LIDAR_TOP)",
+     "#196  t = 9.847 s"
+    ],
+    [
+     "Input",
+     "Camera image (CAM_FRONT)",
+     "t = 9.862 s  (dt +15 ms)"
+    ],
+    [
+     "Input",
+     "Result available at",
+     "t = 9.862 s"
+    ],
+    [
+     "L1",
+     "Points in current sweep",
+     "34688"
+    ],
+    [
+     "L2",
+     "Points after local mapping (3 sweeps)",
+     "104096"
+    ],
+    [
+     "L3",
+     "Range-jump points vertical / horizontal",
+     "2983 / 22547"
+    ],
+    [
+     "L4",
+     "Kept line points vertical / horizontal",
+     "210 / 2406"
+    ],
+    [
+     "C1",
+     "Image size",
+     "1600 x 900 px"
+    ],
+    [
+     "C3",
+     "LSD segments all / >= 8 px",
+     "3041 / 2357"
+    ],
+    [
+     "C4",
+     "Segments kept (>= 20 px)",
+     "414"
+    ],
+    [
+     "O",
+     "Sliding window",
+     "9 of 9 updates"
+    ],
+    [
+     "O",
+     "Window score coarse map (w 10 px) start -> end",
+     "0.1532 -> 0.1533"
+    ],
+    [
+     "O",
+     "Window score fine map (w 4 px) start -> end",
+     "0.1568 -> 0.1613"
+    ],
+    [
+     "O",
+     "Accepted steps coarse / fine",
+     "1 / 5"
+    ],
+    [
+     "O",
+     "Fine-map score: current -> candidate",
+     "0.1616 -> 0.1613  (-0.2 %)"
+    ],
+    [
+     "O",
+     "Decision (gate 5 % score gain)",
+     "kept current extrinsics"
+    ],
+    [
+     "O",
+     "Updates applied so far",
+     "5 of 22"
+    ],
+    [
+     "E",
+     "Correction roll / pitch / yaw [deg]",
+     "-0.840 / -2.280 / -0.720"
+    ],
+    [
+     "E",
+     "Estimated mounting error r / p / y [deg]",
+     "+0.840 / +2.280 / +0.720"
+    ],
+    [
+     "E",
+     "Injected mounting error r / p / y [deg]",
+     "+1.000 / +1.000 / +0.500"
+    ],
+    [
+     "E",
+     "Residual error r / p / y [deg]",
+     "+0.160 / -1.280 / -0.220"
+    ],
+    [
+     "E",
+     "Confidence (share of points on lines)",
+     "0.18"
+    ],
+    [
+     "E",
+     "T_cam<-ego row 1",
+     "+0.0183  -0.9997  -0.0146  +0.0051"
+    ],
+    [
+     "E",
+     "T_cam<-ego row 2",
+     "-0.0454  +0.0137  -0.9989  +1.5205"
+    ],
+    [
+     "E",
+     "T_cam<-ego row 3",
+     "+0.9988  +0.0189  -0.0451  -1.6923"
+    ]
+   ],
+   "accepted": false,
+   "est_deg": [
+    0.84,
+    2.28,
+    0.72
+   ],
+   "truth_deg": [
+    1.0,
+    1.0,
+    0.5
+   ],
+   "residual_deg": [
+    0.16,
+    -1.28,
+    -0.22
+   ],
+   "confidence": 0.182
+  },
+  {
+   "t": 10.2625,
+   "image": "calib_0022.jpg",
+   "k": 204,
+   "rows": [
+    [
+     "Input",
+     "LiDAR sweep (LIDAR_TOP)",
+     "#204  t = 10.248 s"
+    ],
+    [
+     "Input",
+     "Camera image (CAM_FRONT)",
+     "t = 10.262 s  (dt +15 ms)"
+    ],
+    [
+     "Input",
+     "Result available at",
+     "t = 10.262 s"
+    ],
+    [
+     "L1",
+     "Points in current sweep",
+     "34752"
+    ],
+    [
+     "L2",
+     "Points after local mapping (3 sweeps)",
+     "104288"
+    ],
+    [
+     "L3",
+     "Range-jump points vertical / horizontal",
+     "3223 / 22695"
+    ],
+    [
+     "L4",
+     "Kept line points vertical / horizontal",
+     "320 / 2038"
+    ],
+    [
+     "C1",
+     "Image size",
+     "1600 x 900 px"
+    ],
+    [
+     "C3",
+     "LSD segments all / >= 8 px",
+     "3104 / 2431"
+    ],
+    [
+     "C4",
+     "Segments kept (>= 20 px)",
+     "442"
+    ],
+    [
+     "O",
+     "Sliding window",
+     "9 of 9 updates"
+    ],
+    [
+     "O",
+     "Window score coarse map (w 10 px) start -> end",
+     "0.1593 -> 0.1593"
+    ],
+    [
+     "O",
+     "Window score fine map (w 4 px) start -> end",
+     "0.1681 -> 0.1681"
+    ],
+    [
+     "O",
+     "Accepted steps coarse / fine",
+     "0 / 0"
+    ],
+    [
+     "O",
+     "Fine-map score: current -> candidate",
+     "0.1681 -> 0.1681  (+0.0 %)"
+    ],
+    [
+     "O",
+     "Decision (gate 5 % score gain)",
+     "kept current extrinsics"
+    ],
+    [
+     "O",
+     "Updates applied so far",
+     "5 of 23"
+    ],
+    [
+     "E",
+     "Correction roll / pitch / yaw [deg]",
+     "-0.840 / -2.280 / -0.720"
+    ],
+    [
+     "E",
+     "Estimated mounting error r / p / y [deg]",
+     "+0.840 / +2.280 / +0.720"
+    ],
+    [
+     "E",
+     "Injected mounting error r / p / y [deg]",
+     "+1.000 / +1.000 / +0.500"
+    ],
+    [
+     "E",
+     "Residual error r / p / y [deg]",
+     "+0.160 / -1.280 / -0.220"
+    ],
+    [
+     "E",
+     "Confidence (share of points on lines)",
+     "0.20"
+    ],
+    [
+     "E",
+     "T_cam<-ego row 1",
+     "+0.0183  -0.9997  -0.0146  +0.0051"
+    ],
+    [
+     "E",
+     "T_cam<-ego row 2",
+     "-0.0454  +0.0137  -0.9989  +1.5205"
+    ],
+    [
+     "E",
+     "T_cam<-ego row 3",
+     "+0.9988  +0.0189  -0.0451  -1.6923"
+    ]
+   ],
+   "accepted": false,
+   "est_deg": [
+    0.84,
+    2.28,
+    0.72
+   ],
+   "truth_deg": [
+    1.0,
+    1.0,
+    0.5
+   ],
+   "residual_deg": [
+    0.16,
+    -1.28,
+    -0.22
+   ],
+   "confidence": 0.2
+  },
+  {
+   "t": 10.4625,
+   "image": "calib_0023.jpg",
+   "k": 208,
+   "rows": [
+    [
+     "Input",
+     "LiDAR sweep (LIDAR_TOP)",
+     "#208  t = 10.448 s"
+    ],
+    [
+     "Input",
+     "Camera image (CAM_FRONT)",
+     "t = 10.462 s  (dt +15 ms)"
+    ],
+    [
+     "Input",
+     "Result available at",
+     "t = 10.462 s"
+    ],
+    [
+     "L1",
+     "Points in current sweep",
+     "34752"
+    ],
+    [
+     "L2",
+     "Points after local mapping (3 sweeps)",
+     "104288"
+    ],
+    [
+     "L3",
+     "Range-jump points vertical / horizontal",
+     "3248 / 22619"
+    ],
+    [
+     "L4",
+     "Kept line points vertical / horizontal",
+     "156 / 2057"
+    ],
+    [
+     "C1",
+     "Image size",
+     "1600 x 900 px"
+    ],
+    [
+     "C3",
+     "LSD segments all / >= 8 px",
+     "3152 / 2466"
+    ],
+    [
+     "C4",
+     "Segments kept (>= 20 px)",
+     "465"
+    ],
+    [
+     "O",
+     "Sliding window",
+     "9 of 9 updates"
+    ],
+    [
+     "O",
+     "Window score coarse map (w 10 px) start -> end",
+     "0.1693 -> 0.1694"
+    ],
+    [
+     "O",
+     "Window score fine map (w 4 px) start -> end",
+     "0.1713 -> 0.1743"
+    ],
+    [
+     "O",
+     "Accepted steps coarse / fine",
+     "1 / 3"
+    ],
+    [
+     "O",
+     "Fine-map score: current -> candidate",
+     "0.1755 -> 0.1743  (-0.7 %)"
+    ],
+    [
+     "O",
+     "Decision (gate 5 % score gain)",
+     "kept current extrinsics"
+    ],
+    [
+     "O",
+     "Updates applied so far",
+     "5 of 24"
+    ],
+    [
+     "E",
+     "Correction roll / pitch / yaw [deg]",
+     "-0.840 / -2.280 / -0.720"
+    ],
+    [
+     "E",
+     "Estimated mounting error r / p / y [deg]",
+     "+0.840 / +2.280 / +0.720"
+    ],
+    [
+     "E",
+     "Injected mounting error r / p / y [deg]",
+     "+1.000 / +1.000 / +0.500"
+    ],
+    [
+     "E",
+     "Residual error r / p / y [deg]",
+     "+0.160 / -1.280 / -0.220"
+    ],
+    [
+     "E",
+     "Confidence (share of points on lines)",
+     "0.29"
+    ],
+    [
+     "E",
+     "T_cam<-ego row 1",
+     "+0.0183  -0.9997  -0.0146  +0.0051"
+    ],
+    [
+     "E",
+     "T_cam<-ego row 2",
+     "-0.0454  +0.0137  -0.9989  +1.5205"
+    ],
+    [
+     "E",
+     "T_cam<-ego row 3",
+     "+0.9988  +0.0189  -0.0451  -1.6923"
+    ]
+   ],
+   "accepted": false,
+   "est_deg": [
+    0.84,
+    2.28,
+    0.72
+   ],
+   "truth_deg": [
+    1.0,
+    1.0,
+    0.5
+   ],
+   "residual_deg": [
+    0.16,
+    -1.28,
+    -0.22
+   ],
+   "confidence": 0.2871
+  },
+  {
+   "t": 10.8625,
+   "image": "calib_0024.jpg",
+   "k": 216,
+   "rows": [
+    [
+     "Input",
+     "LiDAR sweep (LIDAR_TOP)",
+     "#216  t = 10.848 s"
+    ],
+    [
+     "Input",
+     "Camera image (CAM_FRONT)",
+     "t = 10.862 s  (dt +14 ms)"
+    ],
+    [
+     "Input",
+     "Result available at",
+     "t = 10.862 s"
+    ],
+    [
+     "L1",
+     "Points in current sweep",
+     "34752"
+    ],
+    [
+     "L2",
+     "Points after local mapping (3 sweeps)",
+     "104192"
+    ],
+    [
+     "L3",
+     "Range-jump points vertical / horizontal",
+     "3211 / 22751"
+    ],
+    [
+     "L4",
+     "Kept line points vertical / horizontal",
+     "134 / 2154"
+    ],
+    [
+     "C1",
+     "Image size",
+     "1600 x 900 px"
+    ],
+    [
+     "C3",
+     "LSD segments all / >= 8 px",
+     "3231 / 2514"
+    ],
+    [
+     "C4",
+     "Segments kept (>= 20 px)",
+     "485"
+    ],
+    [
+     "O",
+     "Sliding window",
+     "9 of 9 updates"
+    ],
+    [
+     "O",
+     "Window score coarse map (w 10 px) start -> end",
+     "0.1917 -> 0.1928"
+    ],
+    [
+     "O",
+     "Window score fine map (w 4 px) start -> end",
+     "0.1984 -> 0.1990"
+    ],
+    [
+     "O",
+     "Accepted steps coarse / fine",
+     "1 / 4"
+    ],
+    [
+     "O",
+     "Fine-map score: current -> candidate",
+     "0.1974 -> 0.1990  (+0.8 %)"
+    ],
+    [
+     "O",
+     "Decision (gate 5 % score gain)",
+     "kept current extrinsics"
+    ],
+    [
+     "O",
+     "Updates applied so far",
+     "5 of 25"
+    ],
+    [
+     "E",
+     "Correction roll / pitch / yaw [deg]",
+     "-0.840 / -2.280 / -0.720"
+    ],
+    [
+     "E",
+     "Estimated mounting error r / p / y [deg]",
+     "+0.840 / +2.280 / +0.720"
+    ],
+    [
+     "E",
+     "Injected mounting error r / p / y [deg]",
+     "+1.000 / +1.000 / +0.500"
+    ],
+    [
+     "E",
+     "Residual error r / p / y [deg]",
+     "+0.160 / -1.280 / -0.220"
+    ],
+    [
+     "E",
+     "Confidence (share of points on lines)",
+     "0.20"
+    ],
+    [
+     "E",
+     "T_cam<-ego row 1",
+     "+0.0183  -0.9997  -0.0146  +0.0051"
+    ],
+    [
+     "E",
+     "T_cam<-ego row 2",
+     "-0.0454  +0.0137  -0.9989  +1.5205"
+    ],
+    [
+     "E",
+     "T_cam<-ego row 3",
+     "+0.9988  +0.0189  -0.0451  -1.6923"
+    ]
+   ],
+   "accepted": false,
+   "est_deg": [
+    0.84,
+    2.28,
+    0.72
+   ],
+   "truth_deg": [
+    1.0,
+    1.0,
+    0.5
+   ],
+   "residual_deg": [
+    0.16,
+    -1.28,
+    -0.22
+   ],
+   "confidence": 0.2036
+  },
+  {
+   "t": 11.2625,
+   "image": "calib_0025.jpg",
+   "k": 224,
+   "rows": [
+    [
+     "Input",
+     "LiDAR sweep (LIDAR_TOP)",
+     "#224  t = 11.248 s"
+    ],
+    [
+     "Input",
+     "Camera image (CAM_FRONT)",
+     "t = 11.262 s  (dt +15 ms)"
+    ],
+    [
+     "Input",
+     "Result available at",
+     "t = 11.262 s"
+    ],
+    [
+     "L1",
+     "Points in current sweep",
+     "34688"
+    ],
+    [
+     "L2",
+     "Points after local mapping (3 sweeps)",
+     "104096"
+    ],
+    [
+     "L3",
+     "Range-jump points vertical / horizontal",
+     "2931 / 22398"
+    ],
+    [
+     "L4",
+     "Kept line points vertical / horizontal",
+     "236 / 1912"
+    ],
+    [
+     "C1",
+     "Image size",
+     "1600 x 900 px"
+    ],
+    [
+     "C3",
+     "LSD segments all / >= 8 px",
+     "3026 / 2338"
+    ],
+    [
+     "C4",
+     "Segments kept (>= 20 px)",
+     "419"
+    ],
+    [
+     "O",
+     "Sliding window",
+     "9 of 9 updates"
+    ],
+    [
+     "O",
+     "Window score coarse map (w 10 px) start -> end",
+     "0.2323 -> 0.2418"
+    ],
+    [
+     "O",
+     "Window score fine map (w 4 px) start -> end",
+     "0.2399 -> 0.2498"
+    ],
+    [
+     "O",
+     "Accepted steps coarse / fine",
+     "2 / 8"
+    ],
+    [
+     "O",
+     "Fine-map score: current -> candidate",
+     "0.2325 -> 0.2498  (+7.4 %)"
+    ],
+    [
+     "O",
+     "Decision (gate 5 % score gain)",
+     "APPLIED: extrinsics updated"
+    ],
+    [
+     "O",
+     "Updates applied so far",
+     "6 of 26"
+    ],
+    [
+     "E",
+     "Correction roll / pitch / yaw [deg]",
+     "-1.680 / -1.860 / -0.780"
+    ],
+    [
+     "E",
+     "Estimated mounting error r / p / y [deg]",
+     "+1.680 / +1.860 / +0.780"
+    ],
+    [
+     "E",
+     "Injected mounting error r / p / y [deg]",
+     "+1.000 / +1.000 / +0.500"
+    ],
+    [
+     "E",
+     "Residual error r / p / y [deg]",
+     "-0.680 / -0.860 / -0.280"
+    ],
+    [
+     "E",
+     "Confidence (share of points on lines)",
+     "0.33"
+    ],
+    [
+     "E",
+     "T_cam<-ego row 1",
+     "+0.0193  -0.9994  -0.0291  +0.0051"
+    ],
+    [
+     "E",
+     "T_cam<-ego row 2",
+     "-0.0381  +0.0284  -0.9989  +1.5205"
+    ],
+    [
+     "E",
+     "T_cam<-ego row 3",
+     "+0.9991  +0.0204  -0.0375  -1.6923"
+    ]
+   ],
+   "accepted": true,
+   "est_deg": [
+    1.68,
+    1.86,
+    0.78
+   ],
+   "truth_deg": [
+    1.0,
+    1.0,
+    0.5
+   ],
+   "residual_deg": [
+    -0.68,
+    -0.86,
+    -0.28
+   ],
+   "confidence": 0.3269
+  },
+  {
+   "t": 11.4625,
+   "image": "calib_0026.jpg",
+   "k": 228,
+   "rows": [
+    [
+     "Input",
+     "LiDAR sweep (LIDAR_TOP)",
+     "#228  t = 11.448 s"
+    ],
+    [
+     "Input",
+     "Camera image (CAM_FRONT)",
+     "t = 11.462 s  (dt +14 ms)"
+    ],
+    [
+     "Input",
+     "Result available at",
+     "t = 11.462 s"
+    ],
+    [
+     "L1",
+     "Points in current sweep",
+     "34688"
+    ],
+    [
+     "L2",
+     "Points after local mapping (3 sweeps)",
+     "104064"
+    ],
+    [
+     "L3",
+     "Range-jump points vertical / horizontal",
+     "2878 / 21812"
+    ],
+    [
+     "L4",
+     "Kept line points vertical / horizontal",
+     "261 / 1672"
+    ],
+    [
+     "C1",
+     "Image size",
+     "1600 x 900 px"
+    ],
+    [
+     "C3",
+     "LSD segments all / >= 8 px",
+     "2956 / 2221"
+    ],
+    [
+     "C4",
+     "Segments kept (>= 20 px)",
+     "372"
+    ],
+    [
+     "O",
+     "Sliding window",
+     "9 of 9 updates"
+    ],
+    [
+     "O",
+     "Window score coarse map (w 10 px) start -> end",
+     "0.2711 -> 0.2711"
+    ],
+    [
+     "O",
+     "Window score fine map (w 4 px) start -> end",
+     "0.2833 -> 0.2834"
+    ],
+    [
+     "O",
+     "Accepted steps coarse / fine",
+     "0 / 1"
+    ],
+    [
+     "O",
+     "Fine-map score: current -> candidate",
+     "0.2833 -> 0.2834  (+0.0 %)"
+    ],
+    [
+     "O",
+     "Decision (gate 5 % score gain)",
+     "kept current extrinsics"
+    ],
+    [
+     "O",
+     "Updates applied so far",
+     "6 of 27"
+    ],
+    [
+     "E",
+     "Correction roll / pitch / yaw [deg]",
+     "-1.680 / -1.860 / -0.780"
+    ],
+    [
+     "E",
+     "Estimated mounting error r / p / y [deg]",
+     "+1.680 / +1.860 / +0.780"
+    ],
+    [
+     "E",
+     "Injected mounting error r / p / y [deg]",
+     "+1.000 / +1.000 / +0.500"
+    ],
+    [
+     "E",
+     "Residual error r / p / y [deg]",
+     "-0.680 / -0.860 / -0.280"
+    ],
+    [
+     "E",
+     "Confidence (share of points on lines)",
+     "0.26"
+    ],
+    [
+     "E",
+     "T_cam<-ego row 1",
+     "+0.0193  -0.9994  -0.0291  +0.0051"
+    ],
+    [
+     "E",
+     "T_cam<-ego row 2",
+     "-0.0381  +0.0284  -0.9989  +1.5205"
+    ],
+    [
+     "E",
+     "T_cam<-ego row 3",
+     "+0.9991  +0.0204  -0.0375  -1.6923"
+    ]
+   ],
+   "accepted": false,
+   "est_deg": [
+    1.68,
+    1.86,
+    0.78
+   ],
+   "truth_deg": [
+    1.0,
+    1.0,
+    0.5
+   ],
+   "residual_deg": [
+    -0.68,
+    -0.86,
+    -0.28
+   ],
+   "confidence": 0.265
+  },
+  {
+   "t": 11.8625,
+   "image": "calib_0027.jpg",
+   "k": 236,
+   "rows": [
+    [
+     "Input",
+     "LiDAR sweep (LIDAR_TOP)",
+     "#236  t = 11.848 s"
+    ],
+    [
+     "Input",
+     "Camera image (CAM_FRONT)",
+     "t = 11.862 s  (dt +15 ms)"
+    ],
+    [
+     "Input",
+     "Result available at",
+     "t = 11.862 s"
+    ],
+    [
+     "L1",
+     "Points in current sweep",
+     "34752"
+    ],
+    [
+     "L2",
+     "Points after local mapping (3 sweeps)",
+     "104160"
+    ],
+    [
+     "L3",
+     "Range-jump points vertical / horizontal",
+     "2900 / 22027"
+    ],
+    [
+     "L4",
+     "Kept line points vertical / horizontal",
+     "276 / 3343"
+    ],
+    [
+     "C1",
+     "Image size",
+     "1600 x 900 px"
+    ],
+    [
+     "C3",
+     "LSD segments all / >= 8 px",
+     "3003 / 2331"
+    ],
+    [
+     "C4",
+     "Segments kept (>= 20 px)",
+     "437"
+    ],
+    [
+     "O",
+     "Sliding window",
+     "9 of 9 updates"
+    ],
+    [
+     "O",
+     "Window score coarse map (w 10 px) start -> end",
+     "0.2893 -> 0.2912"
+    ],
+    [
+     "O",
+     "Window score fine map (w 4 px) start -> end",
+     "0.3033 -> 0.3056"
+    ],
+    [
+     "O",
+     "Accepted steps coarse / fine",
+     "2 / 2"
+    ],
+    [
+     "O",
+     "Fine-map score: current -> candidate",
+     "0.3024 -> 0.3056  (+1.1 %)"
+    ],
+    [
+     "O",
+     "Decision (gate 5 % score gain)",
+     "kept current extrinsics"
+    ],
+    [
+     "O",
+     "Updates applied so far",
+     "6 of 28"
+    ],
+    [
+     "E",
+     "Correction roll / pitch / yaw [deg]",
+     "-1.680 / -1.860 / -0.780"
+    ],
+    [
+     "E",
+     "Estimated mounting error r / p / y [deg]",
+     "+1.680 / +1.860 / +0.780"
+    ],
+    [
+     "E",
+     "Injected mounting error r / p / y [deg]",
+     "+1.000 / +1.000 / +0.500"
+    ],
+    [
+     "E",
+     "Residual error r / p / y [deg]",
+     "-0.680 / -0.860 / -0.280"
+    ],
+    [
+     "E",
+     "Confidence (share of points on lines)",
+     "0.23"
+    ],
+    [
+     "E",
+     "T_cam<-ego row 1",
+     "+0.0193  -0.9994  -0.0291  +0.0051"
+    ],
+    [
+     "E",
+     "T_cam<-ego row 2",
+     "-0.0381  +0.0284  -0.9989  +1.5205"
+    ],
+    [
+     "E",
+     "T_cam<-ego row 3",
+     "+0.9991  +0.0204  -0.0375  -1.6923"
+    ]
+   ],
+   "accepted": false,
+   "est_deg": [
+    1.68,
+    1.86,
+    0.78
+   ],
+   "truth_deg": [
+    1.0,
+    1.0,
+    0.5
+   ],
+   "residual_deg": [
+    -0.68,
+    -0.86,
+    -0.28
+   ],
+   "confidence": 0.232
+  },
+  {
+   "t": 12.2625,
+   "image": "calib_0028.jpg",
+   "k": 244,
+   "rows": [
+    [
+     "Input",
+     "LiDAR sweep (LIDAR_TOP)",
+     "#244  t = 12.248 s"
+    ],
+    [
+     "Input",
+     "Camera image (CAM_FRONT)",
+     "t = 12.262 s  (dt +15 ms)"
+    ],
+    [
+     "Input",
+     "Result available at",
+     "t = 12.262 s"
+    ],
+    [
+     "L1",
+     "Points in current sweep",
+     "34720"
+    ],
+    [
+     "L2",
+     "Points after local mapping (3 sweeps)",
+     "104192"
+    ],
+    [
+     "L3",
+     "Range-jump points vertical / horizontal",
+     "2953 / 21865"
+    ],
+    [
+     "L4",
+     "Kept line points vertical / horizontal",
+     "208 / 2007"
+    ],
+    [
+     "C1",
+     "Image size",
+     "1600 x 900 px"
+    ],
+    [
+     "C3",
+     "LSD segments all / >= 8 px",
+     "2903 / 2228"
+    ],
+    [
+     "C4",
+     "Segments kept (>= 20 px)",
+     "431"
+    ],
+    [
+     "O",
+     "Sliding window",
+     "9 of 9 updates"
+    ],
+    [
+     "O",
+     "Window score coarse map (w 10 px) start -> end",
+     "0.2943 -> 0.3000"
+    ],
+    [
+     "O",
+     "Window score fine map (w 4 px) start -> end",
+     "0.3154 -> 0.3184"
+    ],
+    [
+     "O",
+     "Accepted steps coarse / fine",
+     "2 / 5"
+    ],
+    [
+     "O",
+     "Fine-map score: current -> candidate",
+     "0.3091 -> 0.3184  (+3.0 %)"
+    ],
+    [
+     "O",
+     "Decision (gate 5 % score gain)",
+     "kept current extrinsics"
+    ],
+    [
+     "O",
+     "Updates applied so far",
+     "6 of 29"
+    ],
+    [
+     "E",
+     "Correction roll / pitch / yaw [deg]",
+     "-1.680 / -1.860 / -0.780"
+    ],
+    [
+     "E",
+     "Estimated mounting error r / p / y [deg]",
+     "+1.680 / +1.860 / +0.780"
+    ],
+    [
+     "E",
+     "Injected mounting error r / p / y [deg]",
+     "+1.000 / +1.000 / +0.500"
+    ],
+    [
+     "E",
+     "Residual error r / p / y [deg]",
+     "-0.680 / -0.860 / -0.280"
+    ],
+    [
+     "E",
+     "Confidence (share of points on lines)",
+     "0.25"
+    ],
+    [
+     "E",
+     "T_cam<-ego row 1",
+     "+0.0193  -0.9994  -0.0291  +0.0051"
+    ],
+    [
+     "E",
+     "T_cam<-ego row 2",
+     "-0.0381  +0.0284  -0.9989  +1.5205"
+    ],
+    [
+     "E",
+     "T_cam<-ego row 3",
+     "+0.9991  +0.0204  -0.0375  -1.6923"
+    ]
+   ],
+   "accepted": false,
+   "est_deg": [
+    1.68,
+    1.86,
+    0.78
+   ],
+   "truth_deg": [
+    1.0,
+    1.0,
+    0.5
+   ],
+   "residual_deg": [
+    -0.68,
+    -0.86,
+    -0.28
+   ],
+   "confidence": 0.252
+  },
+  {
+   "t": 12.4625,
+   "image": "calib_0029.jpg",
+   "k": 248,
+   "rows": [
+    [
+     "Input",
+     "LiDAR sweep (LIDAR_TOP)",
+     "#248  t = 12.448 s"
+    ],
+    [
+     "Input",
+     "Camera image (CAM_FRONT)",
+     "t = 12.462 s  (dt +15 ms)"
+    ],
+    [
+     "Input",
+     "Result available at",
+     "t = 12.462 s"
+    ],
+    [
+     "L1",
+     "Points in current sweep",
+     "34784"
+    ],
+    [
+     "L2",
+     "Points after local mapping (3 sweeps)",
+     "104288"
+    ],
+    [
+     "L3",
+     "Range-jump points vertical / horizontal",
+     "2802 / 21201"
+    ],
+    [
+     "L4",
+     "Kept line points vertical / horizontal",
+     "359 / 2077"
+    ],
+    [
+     "C1",
+     "Image size",
+     "1600 x 900 px"
+    ],
+    [
+     "C3",
+     "LSD segments all / >= 8 px",
+     "2871 / 2225"
+    ],
+    [
+     "C4",
+     "Segments kept (>= 20 px)",
+     "380"
+    ],
+    [
+     "O",
+     "Sliding window",
+     "9 of 9 updates"
+    ],
+    [
+     "O",
+     "Window score coarse map (w 10 px) start -> end",
+     "0.2906 -> 0.2911"
+    ],
+    [
+     "O",
+     "Window score fine map (w 4 px) start -> end",
+     "0.3050 -> 0.3067"
+    ],
+    [
+     "O",
+     "Accepted steps coarse / fine",
+     "1 / 1"
+    ],
+    [
+     "O",
+     "Fine-map score: current -> candidate",
+     "0.3027 -> 0.3067  (+1.3 %)"
+    ],
+    [
+     "O",
+     "Decision (gate 5 % score gain)",
+     "kept current extrinsics"
+    ],
+    [
+     "O",
+     "Updates applied so far",
+     "6 of 30"
+    ],
+    [
+     "E",
+     "Correction roll / pitch / yaw [deg]",
+     "-1.680 / -1.860 / -0.780"
+    ],
+    [
+     "E",
+     "Estimated mounting error r / p / y [deg]",
+     "+1.680 / +1.860 / +0.780"
+    ],
+    [
+     "E",
+     "Injected mounting error r / p / y [deg]",
+     "+1.000 / +1.000 / +0.500"
+    ],
+    [
+     "E",
+     "Residual error r / p / y [deg]",
+     "-0.680 / -0.860 / -0.280"
+    ],
+    [
+     "E",
+     "Confidence (share of points on lines)",
+     "0.22"
+    ],
+    [
+     "E",
+     "T_cam<-ego row 1",
+     "+0.0193  -0.9994  -0.0291  +0.0051"
+    ],
+    [
+     "E",
+     "T_cam<-ego row 2",
+     "-0.0381  +0.0284  -0.9989  +1.5205"
+    ],
+    [
+     "E",
+     "T_cam<-ego row 3",
+     "+0.9991  +0.0204  -0.0375  -1.6923"
+    ]
+   ],
+   "accepted": false,
+   "est_deg": [
+    1.68,
+    1.86,
+    0.78
+   ],
+   "truth_deg": [
+    1.0,
+    1.0,
+    0.5
+   ],
+   "residual_deg": [
+    -0.68,
+    -0.86,
+    -0.28
+   ],
+   "confidence": 0.2208
+  },
+  {
+   "t": 12.8625,
+   "image": "calib_0030.jpg",
+   "k": 256,
+   "rows": [
+    [
+     "Input",
+     "LiDAR sweep (LIDAR_TOP)",
+     "#256  t = 12.849 s"
+    ],
+    [
+     "Input",
+     "Camera image (CAM_FRONT)",
+     "t = 12.862 s  (dt +14 ms)"
+    ],
+    [
+     "Input",
+     "Result available at",
+     "t = 12.862 s"
+    ],
+    [
+     "L1",
+     "Points in current sweep",
+     "34720"
+    ],
+    [
+     "L2",
+     "Points after local mapping (3 sweeps)",
+     "104224"
+    ],
+    [
+     "L3",
+     "Range-jump points vertical / horizontal",
+     "2979 / 21022"
+    ],
+    [
+     "L4",
+     "Kept line points vertical / horizontal",
+     "408 / 1749"
+    ],
+    [
+     "C1",
+     "Image size",
+     "1600 x 900 px"
+    ],
+    [
+     "C3",
+     "LSD segments all / >= 8 px",
+     "2807 / 2200"
+    ],
+    [
+     "C4",
+     "Segments kept (>= 20 px)",
+     "411"
+    ],
+    [
+     "O",
+     "Sliding window",
+     "9 of 9 updates"
+    ],
+    [
+     "O",
+     "Window score coarse map (w 10 px) start -> end",
+     "0.2946 -> 0.2946"
+    ],
+    [
+     "O",
+     "Window score fine map (w 4 px) start -> end",
+     "0.3041 -> 0.3053"
+    ],
+    [
+     "O",
+     "Accepted steps coarse / fine",
+     "0 / 2"
+    ],
+    [
+     "O",
+     "Fine-map score: current -> candidate",
+     "0.3041 -> 0.3053  (+0.4 %)"
+    ],
+    [
+     "O",
+     "Decision (gate 5 % score gain)",
+     "kept current extrinsics"
+    ],
+    [
+     "O",
+     "Updates applied so far",
+     "6 of 31"
+    ],
+    [
+     "E",
+     "Correction roll / pitch / yaw [deg]",
+     "-1.680 / -1.860 / -0.780"
+    ],
+    [
+     "E",
+     "Estimated mounting error r / p / y [deg]",
+     "+1.680 / +1.860 / +0.780"
+    ],
+    [
+     "E",
+     "Injected mounting error r / p / y [deg]",
+     "+1.000 / +1.000 / +0.500"
+    ],
+    [
+     "E",
+     "Residual error r / p / y [deg]",
+     "-0.680 / -0.860 / -0.280"
+    ],
+    [
+     "E",
+     "Confidence (share of points on lines)",
+     "0.27"
+    ],
+    [
+     "E",
+     "T_cam<-ego row 1",
+     "+0.0193  -0.9994  -0.0291  +0.0051"
+    ],
+    [
+     "E",
+     "T_cam<-ego row 2",
+     "-0.0381  +0.0284  -0.9989  +1.5205"
+    ],
+    [
+     "E",
+     "T_cam<-ego row 3",
+     "+0.9991  +0.0204  -0.0375  -1.6923"
+    ]
+   ],
+   "accepted": false,
+   "est_deg": [
+    1.68,
+    1.86,
+    0.78
+   ],
+   "truth_deg": [
+    1.0,
+    1.0,
+    0.5
+   ],
+   "residual_deg": [
+    -0.68,
+    -0.86,
+    -0.28
+   ],
+   "confidence": 0.2748
+  },
+  {
+   "t": 13.2625,
+   "image": "calib_0031.jpg",
+   "k": 264,
+   "rows": [
+    [
+     "Input",
+     "LiDAR sweep (LIDAR_TOP)",
+     "#264  t = 13.248 s"
+    ],
+    [
+     "Input",
+     "Camera image (CAM_FRONT)",
+     "t = 13.262 s  (dt +14 ms)"
+    ],
+    [
+     "Input",
+     "Result available at",
+     "t = 13.262 s"
+    ],
+    [
+     "L1",
+     "Points in current sweep",
+     "34720"
+    ],
+    [
+     "L2",
+     "Points after local mapping (3 sweeps)",
+     "104128"
+    ],
+    [
+     "L3",
+     "Range-jump points vertical / horizontal",
+     "3246 / 21268"
+    ],
+    [
+     "L4",
+     "Kept line points vertical / horizontal",
+     "516 / 2332"
+    ],
+    [
+     "C1",
+     "Image size",
+     "1600 x 900 px"
+    ],
+    [
+     "C3",
+     "LSD segments all / >= 8 px",
+     "2579 / 2045"
+    ],
+    [
+     "C4",
+     "Segments kept (>= 20 px)",
+     "453"
+    ],
+    [
+     "O",
+     "Sliding window",
+     "9 of 9 updates"
+    ],
+    [
+     "O",
+     "Window score coarse map (w 10 px) start -> end",
+     "0.2857 -> 0.2863"
+    ],
+    [
+     "O",
+     "Window score fine map (w 4 px) start -> end",
+     "0.2937 -> 0.2970"
+    ],
+    [
+     "O",
+     "Accepted steps coarse / fine",
+     "1 / 2"
+    ],
+    [
+     "O",
+     "Fine-map score: current -> candidate",
+     "0.2937 -> 0.2970  (+1.1 %)"
+    ],
+    [
+     "O",
+     "Decision (gate 5 % score gain)",
+     "kept current extrinsics"
+    ],
+    [
+     "O",
+     "Updates applied so far",
+     "6 of 32"
+    ],
+    [
+     "E",
+     "Correction roll / pitch / yaw [deg]",
+     "-1.680 / -1.860 / -0.780"
+    ],
+    [
+     "E",
+     "Estimated mounting error r / p / y [deg]",
+     "+1.680 / +1.860 / +0.780"
+    ],
+    [
+     "E",
+     "Injected mounting error r / p / y [deg]",
+     "+1.000 / +1.000 / +0.500"
+    ],
+    [
+     "E",
+     "Residual error r / p / y [deg]",
+     "-0.680 / -0.860 / -0.280"
+    ],
+    [
+     "E",
+     "Confidence (share of points on lines)",
+     "0.17"
+    ],
+    [
+     "E",
+     "T_cam<-ego row 1",
+     "+0.0193  -0.9994  -0.0291  +0.0051"
+    ],
+    [
+     "E",
+     "T_cam<-ego row 2",
+     "-0.0381  +0.0284  -0.9989  +1.5205"
+    ],
+    [
+     "E",
+     "T_cam<-ego row 3",
+     "+0.9991  +0.0204  -0.0375  -1.6923"
+    ]
+   ],
+   "accepted": false,
+   "est_deg": [
+    1.68,
+    1.86,
+    0.78
+   ],
+   "truth_deg": [
+    1.0,
+    1.0,
+    0.5
+   ],
+   "residual_deg": [
+    -0.68,
+    -0.86,
+    -0.28
+   ],
+   "confidence": 0.1741
+  },
+  {
+   "t": 13.4625,
+   "image": "calib_0032.jpg",
+   "k": 268,
+   "rows": [
+    [
+     "Input",
+     "LiDAR sweep (LIDAR_TOP)",
+     "#268  t = 13.448 s"
+    ],
+    [
+     "Input",
+     "Camera image (CAM_FRONT)",
+     "t = 13.462 s  (dt +14 ms)"
+    ],
+    [
+     "Input",
+     "Result available at",
+     "t = 13.462 s"
+    ],
+    [
+     "L1",
+     "Points in current sweep",
+     "34720"
+    ],
+    [
+     "L2",
+     "Points after local mapping (3 sweeps)",
+     "104128"
+    ],
+    [
+     "L3",
+     "Range-jump points vertical / horizontal",
+     "3068 / 21697"
+    ],
+    [
+     "L4",
+     "Kept line points vertical / horizontal",
+     "520 / 2238"
+    ],
+    [
+     "C1",
+     "Image size",
+     "1600 x 900 px"
+    ],
+    [
+     "C3",
+     "LSD segments all / >= 8 px",
+     "2197 / 1735"
+    ],
+    [
+     "C4",
+     "Segments kept (>= 20 px)",
+     "433"
+    ],
+    [
+     "O",
+     "Sliding window",
+     "9 of 9 updates"
+    ],
+    [
+     "O",
+     "Window score coarse map (w 10 px) start -> end",
+     "0.2878 -> 0.2898"
+    ],
+    [
+     "O",
+     "Window score fine map (w 4 px) start -> end",
+     "0.2954 -> 0.2968"
+    ],
+    [
+     "O",
+     "Accepted steps coarse / fine",
+     "1 / 2"
+    ],
+    [
+     "O",
+     "Fine-map score: current -> candidate",
+     "0.2923 -> 0.2968  (+1.5 %)"
+    ],
+    [
+     "O",
+     "Decision (gate 5 % score gain)",
+     "kept current extrinsics"
+    ],
+    [
+     "O",
+     "Updates applied so far",
+     "6 of 33"
+    ],
+    [
+     "E",
+     "Correction roll / pitch / yaw [deg]",
+     "-1.680 / -1.860 / -0.780"
+    ],
+    [
+     "E",
+     "Estimated mounting error r / p / y [deg]",
+     "+1.680 / +1.860 / +0.780"
+    ],
+    [
+     "E",
+     "Injected mounting error r / p / y [deg]",
+     "+1.000 / +1.000 / +0.500"
+    ],
+    [
+     "E",
+     "Residual error r / p / y [deg]",
+     "-0.680 / -0.860 / -0.280"
+    ],
+    [
+     "E",
+     "Confidence (share of points on lines)",
+     "0.17"
+    ],
+    [
+     "E",
+     "T_cam<-ego row 1",
+     "+0.0193  -0.9994  -0.0291  +0.0051"
+    ],
+    [
+     "E",
+     "T_cam<-ego row 2",
+     "-0.0381  +0.0284  -0.9989  +1.5205"
+    ],
+    [
+     "E",
+     "T_cam<-ego row 3",
+     "+0.9991  +0.0204  -0.0375  -1.6923"
+    ]
+   ],
+   "accepted": false,
+   "est_deg": [
+    1.68,
+    1.86,
+    0.78
+   ],
+   "truth_deg": [
+    1.0,
+    1.0,
+    0.5
+   ],
+   "residual_deg": [
+    -0.68,
+    -0.86,
+    -0.28
+   ],
+   "confidence": 0.1684
+  },
+  {
+   "t": 13.8625,
+   "image": "calib_0033.jpg",
+   "k": 276,
+   "rows": [
+    [
+     "Input",
+     "LiDAR sweep (LIDAR_TOP)",
+     "#276  t = 13.848 s"
+    ],
+    [
+     "Input",
+     "Camera image (CAM_FRONT)",
+     "t = 13.862 s  (dt +15 ms)"
+    ],
+    [
+     "Input",
+     "Result available at",
+     "t = 13.862 s"
+    ],
+    [
+     "L1",
+     "Points in current sweep",
+     "34720"
+    ],
+    [
+     "L2",
+     "Points after local mapping (3 sweeps)",
+     "104128"
+    ],
+    [
+     "L3",
+     "Range-jump points vertical / horizontal",
+     "2890 / 21959"
+    ],
+    [
+     "L4",
+     "Kept line points vertical / horizontal",
+     "314 / 2421"
+    ],
+    [
+     "C1",
+     "Image size",
+     "1600 x 900 px"
+    ],
+    [
+     "C3",
+     "LSD segments all / >= 8 px",
+     "2679 / 2029"
+    ],
+    [
+     "C4",
+     "Segments kept (>= 20 px)",
+     "358"
+    ],
+    [
+     "O",
+     "Sliding window",
+     "9 of 9 updates"
+    ],
+    [
+     "O",
+     "Window score coarse map (w 10 px) start -> end",
+     "0.2777 -> 0.2808"
+    ],
+    [
+     "O",
+     "Window score fine map (w 4 px) start -> end",
+     "0.2826 -> 0.2838"
+    ],
+    [
+     "O",
+     "Accepted steps coarse / fine",
+     "1 / 4"
+    ],
+    [
+     "O",
+     "Fine-map score: current -> candidate",
+     "0.2782 -> 0.2838  (+2.0 %)"
+    ],
+    [
+     "O",
+     "Decision (gate 5 % score gain)",
+     "kept current extrinsics"
+    ],
+    [
+     "O",
+     "Updates applied so far",
+     "6 of 34"
+    ],
+    [
+     "E",
+     "Correction roll / pitch / yaw [deg]",
+     "-1.680 / -1.860 / -0.780"
+    ],
+    [
+     "E",
+     "Estimated mounting error r / p / y [deg]",
+     "+1.680 / +1.860 / +0.780"
+    ],
+    [
+     "E",
+     "Injected mounting error r / p / y [deg]",
+     "+1.000 / +1.000 / +0.500"
+    ],
+    [
+     "E",
+     "Residual error r / p / y [deg]",
+     "-0.680 / -0.860 / -0.280"
+    ],
+    [
+     "E",
+     "Confidence (share of points on lines)",
+     "0.16"
+    ],
+    [
+     "E",
+     "T_cam<-ego row 1",
+     "+0.0193  -0.9994  -0.0291  +0.0051"
+    ],
+    [
+     "E",
+     "T_cam<-ego row 2",
+     "-0.0381  +0.0284  -0.9989  +1.5205"
+    ],
+    [
+     "E",
+     "T_cam<-ego row 3",
+     "+0.9991  +0.0204  -0.0375  -1.6923"
+    ]
+   ],
+   "accepted": false,
+   "est_deg": [
+    1.68,
+    1.86,
+    0.78
+   ],
+   "truth_deg": [
+    1.0,
+    1.0,
+    0.5
+   ],
+   "residual_deg": [
+    -0.68,
+    -0.86,
+    -0.28
+   ],
+   "confidence": 0.1603
+  },
+  {
+   "t": 14.2625,
+   "image": "calib_0034.jpg",
+   "k": 284,
+   "rows": [
+    [
+     "Input",
+     "LiDAR sweep (LIDAR_TOP)",
+     "#284  t = 14.248 s"
+    ],
+    [
+     "Input",
+     "Camera image (CAM_FRONT)",
+     "t = 14.262 s  (dt +15 ms)"
+    ],
+    [
+     "Input",
+     "Result available at",
+     "t = 14.262 s"
+    ],
+    [
+     "L1",
+     "Points in current sweep",
+     "34688"
+    ],
+    [
+     "L2",
+     "Points after local mapping (3 sweeps)",
+     "104064"
+    ],
+    [
+     "L3",
+     "Range-jump points vertical / horizontal",
+     "2737 / 21487"
+    ],
+    [
+     "L4",
+     "Kept line points vertical / horizontal",
+     "296 / 2367"
+    ],
+    [
+     "C1",
+     "Image size",
+     "1600 x 900 px"
+    ],
+    [
+     "C3",
+     "LSD segments all / >= 8 px",
+     "3082 / 2354"
+    ],
+    [
+     "C4",
+     "Segments kept (>= 20 px)",
+     "392"
+    ],
+    [
+     "O",
+     "Sliding window",
+     "9 of 9 updates"
+    ],
+    [
+     "O",
+     "Window score coarse map (w 10 px) start -> end",
+     "0.2121 -> 0.2196"
+    ],
+    [
+     "O",
+     "Window score fine map (w 4 px) start -> end",
+     "0.2205 -> 0.2250"
+    ],
+    [
+     "O",
+     "Accepted steps coarse / fine",
+     "2 / 3"
+    ],
+    [
+     "O",
+     "Fine-map score: current -> candidate",
+     "0.2075 -> 0.2250  (+8.4 %)"
+    ],
+    [
+     "O",
+     "Decision (gate 5 % score gain)",
+     "APPLIED: extrinsics updated"
+    ],
+    [
+     "O",
+     "Updates applied so far",
+     "7 of 35"
+    ],
+    [
+     "E",
+     "Correction roll / pitch / yaw [deg]",
+     "-1.320 / -2.220 / -0.780"
+    ],
+    [
+     "E",
+     "Estimated mounting error r / p / y [deg]",
+     "+1.320 / +2.220 / +0.780"
+    ],
+    [
+     "E",
+     "Injected mounting error r / p / y [deg]",
+     "+1.000 / +1.000 / +0.500"
+    ],
+    [
+     "E",
+     "Residual error r / p / y [deg]",
+     "-0.320 / -1.220 / -0.280"
+    ],
+    [
+     "E",
+     "Confidence (share of points on lines)",
+     "0.07"
+    ],
+    [
+     "E",
+     "T_cam<-ego row 1",
+     "+0.0193  -0.9995  -0.0230  +0.0051"
+    ],
+    [
+     "E",
+     "T_cam<-ego row 2",
+     "-0.0444  +0.0221  -0.9988  +1.5205"
+    ],
+    [
+     "E",
+     "T_cam<-ego row 3",
+     "+0.9988  +0.0203  -0.0439  -1.6923"
+    ]
+   ],
+   "accepted": true,
+   "est_deg": [
+    1.32,
+    2.22,
+    0.78
+   ],
+   "truth_deg": [
+    1.0,
+    1.0,
+    0.5
+   ],
+   "residual_deg": [
+    -0.32,
+    -1.22,
+    -0.28
+   ],
+   "confidence": 0.069
+  },
+  {
+   "t": 14.4625,
+   "image": "calib_0035.jpg",
+   "k": 288,
+   "rows": [
+    [
+     "Input",
+     "LiDAR sweep (LIDAR_TOP)",
+     "#288  t = 14.448 s"
+    ],
+    [
+     "Input",
+     "Camera image (CAM_FRONT)",
+     "t = 14.462 s  (dt +15 ms)"
+    ],
+    [
+     "Input",
+     "Result available at",
+     "t = 14.462 s"
+    ],
+    [
+     "L1",
+     "Points in current sweep",
+     "34688"
+    ],
+    [
+     "L2",
+     "Points after local mapping (3 sweeps)",
+     "104096"
+    ],
+    [
+     "L3",
+     "Range-jump points vertical / horizontal",
+     "2925 / 20683"
+    ],
+    [
+     "L4",
+     "Kept line points vertical / horizontal",
+     "487 / 1988"
+    ],
+    [
+     "C1",
+     "Image size",
+     "1600 x 900 px"
+    ],
+    [
+     "C3",
+     "LSD segments all / >= 8 px",
+     "2954 / 2283"
+    ],
+    [
+     "C4",
+     "Segments kept (>= 20 px)",
+     "389"
+    ],
+    [
+     "O",
+     "Sliding window",
+     "9 of 9 updates"
+    ],
+    [
+     "O",
+     "Window score coarse map (w 10 px) start -> end",
+     "0.1841 -> 0.1841"
+    ],
+    [
+     "O",
+     "Window score fine map (w 4 px) start -> end",
+     "0.1850 -> 0.1850"
+    ],
+    [
+     "O",
+     "Accepted steps coarse / fine",
+     "0 / 0"
+    ],
+    [
+     "O",
+     "Fine-map score: current -> candidate",
+     "0.1850 -> 0.1850  (+0.0 %)"
+    ],
+    [
+     "O",
+     "Decision (gate 5 % score gain)",
+     "kept current extrinsics"
+    ],
+    [
+     "O",
+     "Updates applied so far",
+     "7 of 36"
+    ],
+    [
+     "E",
+     "Correction roll / pitch / yaw [deg]",
+     "-1.320 / -2.220 / -0.780"
+    ],
+    [
+     "E",
+     "Estimated mounting error r / p / y [deg]",
+     "+1.320 / +2.220 / +0.780"
+    ],
+    [
+     "E",
+     "Injected mounting error r / p / y [deg]",
+     "+1.000 / +1.000 / +0.500"
+    ],
+    [
+     "E",
+     "Residual error r / p / y [deg]",
+     "-0.320 / -1.220 / -0.280"
+    ],
+    [
+     "E",
+     "Confidence (share of points on lines)",
+     "0.33"
+    ],
+    [
+     "E",
+     "T_cam<-ego row 1",
+     "+0.0193  -0.9995  -0.0230  +0.0051"
+    ],
+    [
+     "E",
+     "T_cam<-ego row 2",
+     "-0.0444  +0.0221  -0.9988  +1.5205"
+    ],
+    [
+     "E",
+     "T_cam<-ego row 3",
+     "+0.9988  +0.0203  -0.0439  -1.6923"
+    ]
+   ],
+   "accepted": false,
+   "est_deg": [
+    1.32,
+    2.22,
+    0.78
+   ],
+   "truth_deg": [
+    1.0,
+    1.0,
+    0.5
+   ],
+   "residual_deg": [
+    -0.32,
+    -1.22,
+    -0.28
+   ],
+   "confidence": 0.3333
+  },
+  {
+   "t": 14.8625,
+   "image": "calib_0036.jpg",
+   "k": 296,
+   "rows": [
+    [
+     "Input",
+     "LiDAR sweep (LIDAR_TOP)",
+     "#296  t = 14.847 s"
+    ],
+    [
+     "Input",
+     "Camera image (CAM_FRONT)",
+     "t = 14.862 s  (dt +15 ms)"
+    ],
+    [
+     "Input",
+     "Result available at",
+     "t = 14.862 s"
+    ],
+    [
+     "L1",
+     "Points in current sweep",
+     "34688"
+    ],
+    [
+     "L2",
+     "Points after local mapping (3 sweeps)",
+     "104032"
+    ],
+    [
+     "L3",
+     "Range-jump points vertical / horizontal",
+     "2739 / 18735"
+    ],
+    [
+     "L4",
+     "Kept line points vertical / horizontal",
+     "286 / 1853"
+    ],
+    [
+     "C1",
+     "Image size",
+     "1600 x 900 px"
+    ],
+    [
+     "C3",
+     "LSD segments all / >= 8 px",
+     "2627 / 2038"
+    ],
+    [
+     "C4",
+     "Segments kept (>= 20 px)",
+     "351"
+    ],
+    [
+     "O",
+     "Sliding window",
+     "9 of 9 updates"
+    ],
+    [
+     "O",
+     "Window score coarse map (w 10 px) start -> end",
+     "0.1635 -> 0.1635"
+    ],
+    [
+     "O",
+     "Window score fine map (w 4 px) start -> end",
+     "0.1609 -> 0.1660"
+    ],
+    [
+     "O",
+     "Accepted steps coarse / fine",
+     "0 / 4"
+    ],
+    [
+     "O",
+     "Fine-map score: current -> candidate",
+     "0.1609 -> 0.1660  (+3.1 %)"
+    ],
+    [
+     "O",
+     "Decision (gate 5 % score gain)",
+     "kept current extrinsics"
+    ],
+    [
+     "O",
+     "Updates applied so far",
+     "7 of 37"
+    ],
+    [
+     "E",
+     "Correction roll / pitch / yaw [deg]",
+     "-1.320 / -2.220 / -0.780"
+    ],
+    [
+     "E",
+     "Estimated mounting error r / p / y [deg]",
+     "+1.320 / +2.220 / +0.780"
+    ],
+    [
+     "E",
+     "Injected mounting error r / p / y [deg]",
+     "+1.000 / +1.000 / +0.500"
+    ],
+    [
+     "E",
+     "Residual error r / p / y [deg]",
+     "-0.320 / -1.220 / -0.280"
+    ],
+    [
+     "E",
+     "Confidence (share of points on lines)",
+     "0.24"
+    ],
+    [
+     "E",
+     "T_cam<-ego row 1",
+     "+0.0193  -0.9995  -0.0230  +0.0051"
+    ],
+    [
+     "E",
+     "T_cam<-ego row 2",
+     "-0.0444  +0.0221  -0.9988  +1.5205"
+    ],
+    [
+     "E",
+     "T_cam<-ego row 3",
+     "+0.9988  +0.0203  -0.0439  -1.6923"
+    ]
+   ],
+   "accepted": false,
+   "est_deg": [
+    1.32,
+    2.22,
+    0.78
+   ],
+   "truth_deg": [
+    1.0,
+    1.0,
+    0.5
+   ],
+   "residual_deg": [
+    -0.32,
+    -1.22,
+    -0.28
+   ],
+   "confidence": 0.243
+  },
+  {
+   "t": 15.2625,
+   "image": "calib_0037.jpg",
+   "k": 304,
+   "rows": [
+    [
+     "Input",
+     "LiDAR sweep (LIDAR_TOP)",
+     "#304  t = 15.247 s"
+    ],
+    [
+     "Input",
+     "Camera image (CAM_FRONT)",
+     "t = 15.262 s  (dt +16 ms)"
+    ],
+    [
+     "Input",
+     "Result available at",
+     "t = 15.262 s"
+    ],
+    [
+     "L1",
+     "Points in current sweep",
+     "34752"
+    ],
+    [
+     "L2",
+     "Points after local mapping (3 sweeps)",
+     "104224"
+    ],
+    [
+     "L3",
+     "Range-jump points vertical / horizontal",
+     "2694 / 17608"
+    ],
+    [
+     "L4",
+     "Kept line points vertical / horizontal",
+     "263 / 1963"
+    ],
+    [
+     "C1",
+     "Image size",
+     "1600 x 900 px"
+    ],
+    [
+     "C3",
+     "LSD segments all / >= 8 px",
+     "2838 / 2216"
+    ],
+    [
+     "C4",
+     "Segments kept (>= 20 px)",
+     "400"
+    ],
+    [
+     "O",
+     "Sliding window",
+     "9 of 9 updates"
+    ],
+    [
+     "O",
+     "Window score coarse map (w 10 px) start -> end",
+     "0.1425 -> 0.1432"
+    ],
+    [
+     "O",
+     "Window score fine map (w 4 px) start -> end",
+     "0.1330 -> 0.1361"
+    ],
+    [
+     "O",
+     "Accepted steps coarse / fine",
+     "1 / 4"
+    ],
+    [
+     "O",
+     "Fine-map score: current -> candidate",
+     "0.1375 -> 0.1361  (-1.0 %)"
+    ],
+    [
+     "O",
+     "Decision (gate 5 % score gain)",
+     "kept current extrinsics"
+    ],
+    [
+     "O",
+     "Updates applied so far",
+     "7 of 38"
+    ],
+    [
+     "E",
+     "Correction roll / pitch / yaw [deg]",
+     "-1.320 / -2.220 / -0.780"
+    ],
+    [
+     "E",
+     "Estimated mounting error r / p / y [deg]",
+     "+1.320 / +2.220 / +0.780"
+    ],
+    [
+     "E",
+     "Injected mounting error r / p / y [deg]",
+     "+1.000 / +1.000 / +0.500"
+    ],
+    [
+     "E",
+     "Residual error r / p / y [deg]",
+     "-0.320 / -1.220 / -0.280"
+    ],
+    [
+     "E",
+     "Confidence (share of points on lines)",
+     "0.25"
+    ],
+    [
+     "E",
+     "T_cam<-ego row 1",
+     "+0.0193  -0.9995  -0.0230  +0.0051"
+    ],
+    [
+     "E",
+     "T_cam<-ego row 2",
+     "-0.0444  +0.0221  -0.9988  +1.5205"
+    ],
+    [
+     "E",
+     "T_cam<-ego row 3",
+     "+0.9988  +0.0203  -0.0439  -1.6923"
+    ]
+   ],
+   "accepted": false,
+   "est_deg": [
+    1.32,
+    2.22,
+    0.78
+   ],
+   "truth_deg": [
+    1.0,
+    1.0,
+    0.5
+   ],
+   "residual_deg": [
+    -0.32,
+    -1.22,
+    -0.28
+   ],
+   "confidence": 0.2458
+  },
+  {
+   "t": 15.4625,
+   "image": "calib_0038.jpg",
+   "k": 308,
+   "rows": [
+    [
+     "Input",
+     "LiDAR sweep (LIDAR_TOP)",
+     "#308  t = 15.447 s"
+    ],
+    [
+     "Input",
+     "Camera image (CAM_FRONT)",
+     "t = 15.462 s  (dt +15 ms)"
+    ],
+    [
+     "Input",
+     "Result available at",
+     "t = 15.462 s"
+    ],
+    [
+     "L1",
+     "Points in current sweep",
+     "34784"
+    ],
+    [
+     "L2",
+     "Points after local mapping (3 sweeps)",
+     "104288"
+    ],
+    [
+     "L3",
+     "Range-jump points vertical / horizontal",
+     "2681 / 16502"
+    ],
+    [
+     "L4",
+     "Kept line points vertical / horizontal",
+     "191 / 2002"
+    ],
+    [
+     "C1",
+     "Image size",
+     "1600 x 900 px"
+    ],
+    [
+     "C3",
+     "LSD segments all / >= 8 px",
+     "2708 / 2045"
+    ],
+    [
+     "C4",
+     "Segments kept (>= 20 px)",
+     "383"
+    ],
+    [
+     "O",
+     "Sliding window",
+     "9 of 9 updates"
+    ],
+    [
+     "O",
+     "Window score coarse map (w 10 px) start -> end",
+     "0.1303 -> 0.1303"
+    ],
+    [
+     "O",
+     "Window score fine map (w 4 px) start -> end",
+     "0.1252 -> 0.1295"
+    ],
+    [
+     "O",
+     "Accepted steps coarse / fine",
+     "0 / 4"
+    ],
+    [
+     "O",
+     "Fine-map score: current -> candidate",
+     "0.1252 -> 0.1295  (+3.4 %)"
+    ],
+    [
+     "O",
+     "Decision (gate 5 % score gain)",
+     "kept current extrinsics"
+    ],
+    [
+     "O",
+     "Updates applied so far",
+     "7 of 39"
+    ],
+    [
+     "E",
+     "Correction roll / pitch / yaw [deg]",
+     "-1.320 / -2.220 / -0.780"
+    ],
+    [
+     "E",
+     "Estimated mounting error r / p / y [deg]",
+     "+1.320 / +2.220 / +0.780"
+    ],
+    [
+     "E",
+     "Injected mounting error r / p / y [deg]",
+     "+1.000 / +1.000 / +0.500"
+    ],
+    [
+     "E",
+     "Residual error r / p / y [deg]",
+     "-0.320 / -1.220 / -0.280"
+    ],
+    [
+     "E",
+     "Confidence (share of points on lines)",
+     "0.20"
+    ],
+    [
+     "E",
+     "T_cam<-ego row 1",
+     "+0.0193  -0.9995  -0.0230  +0.0051"
+    ],
+    [
+     "E",
+     "T_cam<-ego row 2",
+     "-0.0444  +0.0221  -0.9988  +1.5205"
+    ],
+    [
+     "E",
+     "T_cam<-ego row 3",
+     "+0.9988  +0.0203  -0.0439  -1.6923"
+    ]
+   ],
+   "accepted": false,
+   "est_deg": [
+    1.32,
+    2.22,
+    0.78
+   ],
+   "truth_deg": [
+    1.0,
+    1.0,
+    0.5
+   ],
+   "residual_deg": [
+    -0.32,
+    -1.22,
+    -0.28
+   ],
+   "confidence": 0.2025
+  },
+  {
+   "t": 15.8625,
+   "image": "calib_0039.jpg",
+   "k": 316,
+   "rows": [
+    [
+     "Input",
+     "LiDAR sweep (LIDAR_TOP)",
+     "#316  t = 15.848 s"
+    ],
+    [
+     "Input",
+     "Camera image (CAM_FRONT)",
+     "t = 15.862 s  (dt +15 ms)"
+    ],
+    [
+     "Input",
+     "Result available at",
+     "t = 15.862 s"
+    ],
+    [
+     "L1",
+     "Points in current sweep",
+     "34752"
+    ],
+    [
+     "L2",
+     "Points after local mapping (3 sweeps)",
+     "104256"
+    ],
+    [
+     "L3",
+     "Range-jump points vertical / horizontal",
+     "3009 / 14832"
+    ],
+    [
+     "L4",
+     "Kept line points vertical / horizontal",
+     "197 / 1324"
+    ],
+    [
+     "C1",
+     "Image size",
+     "1600 x 900 px"
+    ],
+    [
+     "C3",
+     "LSD segments all / >= 8 px",
+     "2673 / 2070"
+    ],
+    [
+     "C4",
+     "Segments kept (>= 20 px)",
+     "393"
+    ],
+    [
+     "O",
+     "Sliding window",
+     "9 of 9 updates"
+    ],
+    [
+     "O",
+     "Window score coarse map (w 10 px) start -> end",
+     "0.1435 -> 0.1435"
+    ],
+    [
+     "O",
+     "Window score fine map (w 4 px) start -> end",
+     "0.1364 -> 0.1395"
+    ],
+    [
+     "O",
+     "Accepted steps coarse / fine",
+     "0 / 3"
+    ],
+    [
+     "O",
+     "Fine-map score: current -> candidate",
+     "0.1364 -> 0.1395  (+2.3 %)"
+    ],
+    [
+     "O",
+     "Decision (gate 5 % score gain)",
+     "kept current extrinsics"
+    ],
+    [
+     "O",
+     "Updates applied so far",
+     "7 of 40"
+    ],
+    [
+     "E",
+     "Correction roll / pitch / yaw [deg]",
+     "-1.320 / -2.220 / -0.780"
+    ],
+    [
+     "E",
+     "Estimated mounting error r / p / y [deg]",
+     "+1.320 / +2.220 / +0.780"
+    ],
+    [
+     "E",
+     "Injected mounting error r / p / y [deg]",
+     "+1.000 / +1.000 / +0.500"
+    ],
+    [
+     "E",
+     "Residual error r / p / y [deg]",
+     "-0.320 / -1.220 / -0.280"
+    ],
+    [
+     "E",
+     "Confidence (share of points on lines)",
+     "0.18"
+    ],
+    [
+     "E",
+     "T_cam<-ego row 1",
+     "+0.0193  -0.9995  -0.0230  +0.0051"
+    ],
+    [
+     "E",
+     "T_cam<-ego row 2",
+     "-0.0444  +0.0221  -0.9988  +1.5205"
+    ],
+    [
+     "E",
+     "T_cam<-ego row 3",
+     "+0.9988  +0.0203  -0.0439  -1.6923"
+    ]
+   ],
+   "accepted": false,
+   "est_deg": [
+    1.32,
+    2.22,
+    0.78
+   ],
+   "truth_deg": [
+    1.0,
+    1.0,
+    0.5
+   ],
+   "residual_deg": [
+    -0.32,
+    -1.22,
+    -0.28
+   ],
+   "confidence": 0.1818
+  },
+  {
+   "t": 16.2625,
+   "image": "calib_0040.jpg",
+   "k": 324,
+   "rows": [
+    [
+     "Input",
+     "LiDAR sweep (LIDAR_TOP)",
+     "#324  t = 16.248 s"
+    ],
+    [
+     "Input",
+     "Camera image (CAM_FRONT)",
+     "t = 16.262 s  (dt +14 ms)"
+    ],
+    [
+     "Input",
+     "Result available at",
+     "t = 16.262 s"
+    ],
+    [
+     "L1",
+     "Points in current sweep",
+     "34720"
+    ],
+    [
+     "L2",
+     "Points after local mapping (3 sweeps)",
+     "104192"
+    ],
+    [
+     "L3",
+     "Range-jump points vertical / horizontal",
+     "2960 / 14116"
+    ],
+    [
+     "L4",
+     "Kept line points vertical / horizontal",
+     "251 / 1257"
+    ],
+    [
+     "C1",
+     "Image size",
+     "1600 x 900 px"
+    ],
+    [
+     "C3",
+     "LSD segments all / >= 8 px",
+     "2779 / 2087"
+    ],
+    [
+     "C4",
+     "Segments kept (>= 20 px)",
+     "363"
+    ],
+    [
+     "O",
+     "Sliding window",
+     "9 of 9 updates"
+    ],
+    [
+     "O",
+     "Window score coarse map (w 10 px) start -> end",
+     "0.1425 -> 0.1546"
+    ],
+    [
+     "O",
+     "Window score fine map (w 4 px) start -> end",
+     "0.1443 -> 0.1521"
+    ],
+    [
+     "O",
+     "Accepted steps coarse / fine",
+     "5 / 8"
+    ],
+    [
+     "O",
+     "Fine-map score: current -> candidate",
+     "0.1296 -> 0.1521  (+17.4 %)"
+    ],
+    [
+     "O",
+     "Decision (gate 5 % score gain)",
+     "APPLIED: extrinsics updated"
+    ],
+    [
+     "O",
+     "Updates applied so far",
+     "8 of 41"
+    ],
+    [
+     "E",
+     "Correction roll / pitch / yaw [deg]",
+     "-0.120 / -2.100 / -0.720"
+    ],
+    [
+     "E",
+     "Estimated mounting error r / p / y [deg]",
+     "+0.120 / +2.100 / +0.720"
+    ],
+    [
+     "E",
+     "Injected mounting error r / p / y [deg]",
+     "+0.500 / +1.000 / +0.500"
+    ],
+    [
+     "E",
+     "Residual error r / p / y [deg]",
+     "+0.380 / -1.100 / -0.220"
+    ],
+    [
+     "E",
+     "Confidence (share of points on lines)",
+     "0.26"
+    ],
+    [
+     "E",
+     "T_cam<-ego row 1",
+     "+0.0183  -0.9998  -0.0020  +0.0051"
+    ],
+    [
+     "E",
+     "T_cam<-ego row 2",
+     "-0.0423  +0.0012  -0.9991  +1.5205"
+    ],
+    [
+     "E",
+     "T_cam<-ego row 3",
+     "+0.9989  +0.0183  -0.0422  -1.6923"
+    ]
+   ],
+   "accepted": true,
+   "est_deg": [
+    0.12,
+    2.1,
+    0.72
+   ],
+   "truth_deg": [
+    0.5,
+    1.0,
+    0.5
+   ],
+   "residual_deg": [
+    0.38,
+    -1.1,
+    -0.22
+   ],
+   "confidence": 0.2629
+  },
+  {
+   "t": 16.4625,
+   "image": "calib_0041.jpg",
+   "k": 328,
+   "rows": [
+    [
+     "Input",
+     "LiDAR sweep (LIDAR_TOP)",
+     "#328  t = 16.448 s"
+    ],
+    [
+     "Input",
+     "Camera image (CAM_FRONT)",
+     "t = 16.462 s  (dt +15 ms)"
+    ],
+    [
+     "Input",
+     "Result available at",
+     "t = 16.462 s"
+    ],
+    [
+     "L1",
+     "Points in current sweep",
+     "34752"
+    ],
+    [
+     "L2",
+     "Points after local mapping (3 sweeps)",
+     "104192"
+    ],
+    [
+     "L3",
+     "Range-jump points vertical / horizontal",
+     "2986 / 14111"
+    ],
+    [
+     "L4",
+     "Kept line points vertical / horizontal",
+     "338 / 1210"
+    ],
+    [
+     "C1",
+     "Image size",
+     "1600 x 900 px"
+    ],
+    [
+     "C3",
+     "LSD segments all / >= 8 px",
+     "2798 / 2092"
+    ],
+    [
+     "C4",
+     "Segments kept (>= 20 px)",
+     "355"
+    ],
+    [
+     "O",
+     "Sliding window",
+     "9 of 9 updates"
+    ],
+    [
+     "O",
+     "Window score coarse map (w 10 px) start -> end",
+     "0.1491 -> 0.1491"
+    ],
+    [
+     "O",
+     "Window score fine map (w 4 px) start -> end",
+     "0.1456 -> 0.1502"
+    ],
+    [
+     "O",
+     "Accepted steps coarse / fine",
+     "0 / 4"
+    ],
+    [
+     "O",
+     "Fine-map score: current -> candidate",
+     "0.1456 -> 0.1502  (+3.2 %)"
+    ],
+    [
+     "O",
+     "Decision (gate 5 % score gain)",
+     "kept current extrinsics"
+    ],
+    [
+     "O",
+     "Updates applied so far",
+     "8 of 42"
+    ],
+    [
+     "E",
+     "Correction roll / pitch / yaw [deg]",
+     "-0.120 / -2.100 / -0.720"
+    ],
+    [
+     "E",
+     "Estimated mounting error r / p / y [deg]",
+     "+0.120 / +2.100 / +0.720"
+    ],
+    [
+     "E",
+     "Injected mounting error r / p / y [deg]",
+     "+0.500 / +1.000 / +0.500"
+    ],
+    [
+     "E",
+     "Residual error r / p / y [deg]",
+     "+0.380 / -1.100 / -0.220"
+    ],
+    [
+     "E",
+     "Confidence (share of points on lines)",
+     "0.22"
+    ],
+    [
+     "E",
+     "T_cam<-ego row 1",
+     "+0.0183  -0.9998  -0.0020  +0.0051"
+    ],
+    [
+     "E",
+     "T_cam<-ego row 2",
+     "-0.0423  +0.0012  -0.9991  +1.5205"
+    ],
+    [
+     "E",
+     "T_cam<-ego row 3",
+     "+0.9989  +0.0183  -0.0422  -1.6923"
+    ]
+   ],
+   "accepted": false,
+   "est_deg": [
+    0.12,
+    2.1,
+    0.72
+   ],
+   "truth_deg": [
+    0.5,
+    1.0,
+    0.5
+   ],
+   "residual_deg": [
+    0.38,
+    -1.1,
+    -0.22
+   ],
+   "confidence": 0.2245
+  },
+  {
+   "t": 16.8625,
+   "image": "calib_0042.jpg",
+   "k": 336,
+   "rows": [
+    [
+     "Input",
+     "LiDAR sweep (LIDAR_TOP)",
+     "#336  t = 16.848 s"
+    ],
+    [
+     "Input",
+     "Camera image (CAM_FRONT)",
+     "t = 16.862 s  (dt +14 ms)"
+    ],
+    [
+     "Input",
+     "Result available at",
+     "t = 16.862 s"
+    ],
+    [
+     "L1",
+     "Points in current sweep",
+     "34720"
+    ],
+    [
+     "L2",
+     "Points after local mapping (3 sweeps)",
+     "104224"
+    ],
+    [
+     "L3",
+     "Range-jump points vertical / horizontal",
+     "2790 / 14133"
+    ],
+    [
+     "L4",
+     "Kept line points vertical / horizontal",
+     "257 / 1440"
+    ],
+    [
+     "C1",
+     "Image size",
+     "1600 x 900 px"
+    ],
+    [
+     "C3",
+     "LSD segments all / >= 8 px",
+     "3233 / 2445"
+    ],
+    [
+     "C4",
+     "Segments kept (>= 20 px)",
+     "392"
+    ],
+    [
+     "O",
+     "Sliding window",
+     "9 of 9 updates"
+    ],
+    [
+     "O",
+     "Window score coarse map (w 10 px) start -> end",
+     "0.1539 -> 0.1539"
+    ],
+    [
+     "O",
+     "Window score fine map (w 4 px) start -> end",
+     "0.1508 -> 0.1528"
+    ],
+    [
+     "O",
+     "Accepted steps coarse / fine",
+     "0 / 3"
+    ],
+    [
+     "O",
+     "Fine-map score: current -> candidate",
+     "0.1508 -> 0.1528  (+1.4 %)"
+    ],
+    [
+     "O",
+     "Decision (gate 5 % score gain)",
+     "kept current extrinsics"
+    ],
+    [
+     "O",
+     "Updates applied so far",
+     "8 of 43"
+    ],
+    [
+     "E",
+     "Correction roll / pitch / yaw [deg]",
+     "-0.120 / -2.100 / -0.720"
+    ],
+    [
+     "E",
+     "Estimated mounting error r / p / y [deg]",
+     "+0.120 / +2.100 / +0.720"
+    ],
+    [
+     "E",
+     "Injected mounting error r / p / y [deg]",
+     "+0.500 / +1.000 / +0.500"
+    ],
+    [
+     "E",
+     "Residual error r / p / y [deg]",
+     "+0.380 / -1.100 / -0.220"
+    ],
+    [
+     "E",
+     "Confidence (share of points on lines)",
+     "0.28"
+    ],
+    [
+     "E",
+     "T_cam<-ego row 1",
+     "+0.0183  -0.9998  -0.0020  +0.0051"
+    ],
+    [
+     "E",
+     "T_cam<-ego row 2",
+     "-0.0423  +0.0012  -0.9991  +1.5205"
+    ],
+    [
+     "E",
+     "T_cam<-ego row 3",
+     "+0.9989  +0.0183  -0.0422  -1.6923"
+    ]
+   ],
+   "accepted": false,
+   "est_deg": [
+    0.12,
+    2.1,
+    0.72
+   ],
+   "truth_deg": [
+    0.5,
+    1.0,
+    0.5
+   ],
+   "residual_deg": [
+    0.38,
+    -1.1,
+    -0.22
+   ],
+   "confidence": 0.2766
+  },
+  {
+   "t": 17.2625,
+   "image": "calib_0043.jpg",
+   "k": 344,
+   "rows": [
+    [
+     "Input",
+     "LiDAR sweep (LIDAR_TOP)",
+     "#344  t = 17.249 s"
+    ],
+    [
+     "Input",
+     "Camera image (CAM_FRONT)",
+     "t = 17.262 s  (dt +14 ms)"
+    ],
+    [
+     "Input",
+     "Result available at",
+     "t = 17.262 s"
+    ],
+    [
+     "L1",
+     "Points in current sweep",
+     "34720"
+    ],
+    [
+     "L2",
+     "Points after local mapping (3 sweeps)",
+     "104128"
+    ],
+    [
+     "L3",
+     "Range-jump points vertical / horizontal",
+     "3086 / 15264"
+    ],
+    [
+     "L4",
+     "Kept line points vertical / horizontal",
+     "246 / 1639"
+    ],
+    [
+     "C1",
+     "Image size",
+     "1600 x 900 px"
+    ],
+    [
+     "C3",
+     "LSD segments all / >= 8 px",
+     "3474 / 2660"
+    ],
+    [
+     "C4",
+     "Segments kept (>= 20 px)",
+     "402"
+    ],
+    [
+     "O",
+     "Sliding window",
+     "9 of 9 updates"
+    ],
+    [
+     "O",
+     "Window score coarse map (w 10 px) start -> end",
+     "0.1651 -> 0.1651"
+    ],
+    [
+     "O",
+     "Window score fine map (w 4 px) start -> end",
+     "0.1606 -> 0.1659"
+    ],
+    [
+     "O",
+     "Accepted steps coarse / fine",
+     "0 / 10"
+    ],
+    [
+     "O",
+     "Fine-map score: current -> candidate",
+     "0.1606 -> 0.1659  (+3.3 %)"
+    ],
+    [
+     "O",
+     "Decision (gate 5 % score gain)",
+     "kept current extrinsics"
+    ],
+    [
+     "O",
+     "Updates applied so far",
+     "8 of 44"
+    ],
+    [
+     "E",
+     "Correction roll / pitch / yaw [deg]",
+     "-0.120 / -2.100 / -0.720"
+    ],
+    [
+     "E",
+     "Estimated mounting error r / p / y [deg]",
+     "+0.120 / +2.100 / +0.720"
+    ],
+    [
+     "E",
+     "Injected mounting error r / p / y [deg]",
+     "+0.500 / +1.000 / +0.500"
+    ],
+    [
+     "E",
+     "Residual error r / p / y [deg]",
+     "+0.380 / -1.100 / -0.220"
+    ],
+    [
+     "E",
+     "Confidence (share of points on lines)",
+     "0.23"
+    ],
+    [
+     "E",
+     "T_cam<-ego row 1",
+     "+0.0183  -0.9998  -0.0020  +0.0051"
+    ],
+    [
+     "E",
+     "T_cam<-ego row 2",
+     "-0.0423  +0.0012  -0.9991  +1.5205"
+    ],
+    [
+     "E",
+     "T_cam<-ego row 3",
+     "+0.9989  +0.0183  -0.0422  -1.6923"
+    ]
+   ],
+   "accepted": false,
+   "est_deg": [
+    0.12,
+    2.1,
+    0.72
+   ],
+   "truth_deg": [
+    0.5,
+    1.0,
+    0.5
+   ],
+   "residual_deg": [
+    0.38,
+    -1.1,
+    -0.22
+   ],
+   "confidence": 0.2326
+  },
+  {
+   "t": 17.4625,
+   "image": "calib_0044.jpg",
+   "k": 348,
+   "rows": [
+    [
+     "Input",
+     "LiDAR sweep (LIDAR_TOP)",
+     "#348  t = 17.448 s"
+    ],
+    [
+     "Input",
+     "Camera image (CAM_FRONT)",
+     "t = 17.462 s  (dt +14 ms)"
+    ],
+    [
+     "Input",
+     "Result available at",
+     "t = 17.462 s"
+    ],
+    [
+     "L1",
+     "Points in current sweep",
+     "34720"
+    ],
+    [
+     "L2",
+     "Points after local mapping (3 sweeps)",
+     "104128"
+    ],
+    [
+     "L3",
+     "Range-jump points vertical / horizontal",
+     "3340 / 15407"
+    ],
+    [
+     "L4",
+     "Kept line points vertical / horizontal",
+     "351 / 1793"
+    ],
+    [
+     "C1",
+     "Image size",
+     "1600 x 900 px"
+    ],
+    [
+     "C3",
+     "LSD segments all / >= 8 px",
+     "3334 / 2582"
+    ],
+    [
+     "C4",
+     "Segments kept (>= 20 px)",
+     "427"
+    ],
+    [
+     "O",
+     "Sliding window",
+     "9 of 9 updates"
+    ],
+    [
+     "O",
+     "Window score coarse map (w 10 px) start -> end",
+     "0.1697 -> 0.1697"
+    ],
+    [
+     "O",
+     "Window score fine map (w 4 px) start -> end",
+     "0.1659 -> 0.1730"
+    ],
+    [
+     "O",
+     "Accepted steps coarse / fine",
+     "0 / 7"
+    ],
+    [
+     "O",
+     "Fine-map score: current -> candidate",
+     "0.1659 -> 0.1730  (+4.3 %)"
+    ],
+    [
+     "O",
+     "Decision (gate 5 % score gain)",
+     "kept current extrinsics"
+    ],
+    [
+     "O",
+     "Updates applied so far",
+     "8 of 45"
+    ],
+    [
+     "E",
+     "Correction roll / pitch / yaw [deg]",
+     "-0.120 / -2.100 / -0.720"
+    ],
+    [
+     "E",
+     "Estimated mounting error r / p / y [deg]",
+     "+0.120 / +2.100 / +0.720"
+    ],
+    [
+     "E",
+     "Injected mounting error r / p / y [deg]",
+     "+0.500 / +1.000 / +0.500"
+    ],
+    [
+     "E",
+     "Residual error r / p / y [deg]",
+     "+0.380 / -1.100 / -0.220"
+    ],
+    [
+     "E",
+     "Confidence (share of points on lines)",
+     "0.18"
+    ],
+    [
+     "E",
+     "T_cam<-ego row 1",
+     "+0.0183  -0.9998  -0.0020  +0.0051"
+    ],
+    [
+     "E",
+     "T_cam<-ego row 2",
+     "-0.0423  +0.0012  -0.9991  +1.5205"
+    ],
+    [
+     "E",
+     "T_cam<-ego row 3",
+     "+0.9989  +0.0183  -0.0422  -1.6923"
+    ]
+   ],
+   "accepted": false,
+   "est_deg": [
+    0.12,
+    2.1,
+    0.72
+   ],
+   "truth_deg": [
+    0.5,
+    1.0,
+    0.5
+   ],
+   "residual_deg": [
+    0.38,
+    -1.1,
+    -0.22
+   ],
+   "confidence": 0.1823
+  },
+  {
+   "t": 17.7125,
+   "image": "calib_0045.jpg",
+   "k": 352,
+   "rows": [
+    [
+     "Input",
+     "LiDAR sweep (LIDAR_TOP)",
+     "#352  t = 17.698 s"
+    ],
+    [
+     "Input",
+     "Camera image (CAM_FRONT)",
+     "t = 17.712 s  (dt +14 ms)"
+    ],
+    [
+     "Input",
+     "Result available at",
+     "t = 17.712 s"
+    ],
+    [
+     "L1",
+     "Points in current sweep",
+     "34688"
+    ],
+    [
+     "L2",
+     "Points after local mapping (3 sweeps)",
+     "103840"
+    ],
+    [
+     "L3",
+     "Range-jump points vertical / horizontal",
+     "3362 / 15378"
+    ],
+    [
+     "L4",
+     "Kept line points vertical / horizontal",
+     "265 / 1817"
+    ],
+    [
+     "C1",
+     "Image size",
+     "1600 x 900 px"
+    ],
+    [
+     "C3",
+     "LSD segments all / >= 8 px",
+     "3005 / 2298"
+    ],
+    [
+     "C4",
+     "Segments kept (>= 20 px)",
+     "407"
+    ],
+    [
+     "O",
+     "Sliding window",
+     "9 of 9 updates"
+    ],
+    [
+     "O",
+     "Window score coarse map (w 10 px) start -> end",
+     "0.1629 -> 0.1629"
+    ],
+    [
+     "O",
+     "Window score fine map (w 4 px) start -> end",
+     "0.1574 -> 0.1633"
+    ],
+    [
+     "O",
+     "Accepted steps coarse / fine",
+     "0 / 5"
+    ],
+    [
+     "O",
+     "Fine-map score: current -> candidate",
+     "0.1574 -> 0.1633  (+3.8 %)"
+    ],
+    [
+     "O",
+     "Decision (gate 5 % score gain)",
+     "kept current extrinsics"
+    ],
+    [
+     "O",
+     "Updates applied so far",
+     "8 of 46"
+    ],
+    [
+     "E",
+     "Correction roll / pitch / yaw [deg]",
+     "-0.120 / -2.100 / -0.720"
+    ],
+    [
+     "E",
+     "Estimated mounting error r / p / y [deg]",
+     "+0.120 / +2.100 / +0.720"
+    ],
+    [
+     "E",
+     "Injected mounting error r / p / y [deg]",
+     "+0.500 / +1.000 / +0.500"
+    ],
+    [
+     "E",
+     "Residual error r / p / y [deg]",
+     "+0.380 / -1.100 / -0.220"
+    ],
+    [
+     "E",
+     "Confidence (share of points on lines)",
+     "0.12"
+    ],
+    [
+     "E",
+     "T_cam<-ego row 1",
+     "+0.0183  -0.9998  -0.0020  +0.0051"
+    ],
+    [
+     "E",
+     "T_cam<-ego row 2",
+     "-0.0423  +0.0012  -0.9991  +1.5205"
+    ],
+    [
+     "E",
+     "T_cam<-ego row 3",
+     "+0.9989  +0.0183  -0.0422  -1.6923"
+    ]
+   ],
+   "accepted": false,
+   "est_deg": [
+    0.12,
+    2.1,
+    0.72
+   ],
+   "truth_deg": [
+    0.5,
+    1.0,
+    0.5
+   ],
+   "residual_deg": [
+    0.38,
+    -1.1,
+    -0.22
+   ],
+   "confidence": 0.1192
+  },
+  {
+   "t": 18.1125,
+   "image": "calib_0046.jpg",
+   "k": 360,
+   "rows": [
+    [
+     "Input",
+     "LiDAR sweep (LIDAR_TOP)",
+     "#360  t = 18.098 s"
+    ],
+    [
+     "Input",
+     "Camera image (CAM_FRONT)",
+     "t = 18.112 s  (dt +15 ms)"
+    ],
+    [
+     "Input",
+     "Result available at",
+     "t = 18.112 s"
+    ],
+    [
+     "L1",
+     "Points in current sweep",
+     "34720"
+    ],
+    [
+     "L2",
+     "Points after local mapping (3 sweeps)",
+     "104160"
+    ],
+    [
+     "L3",
+     "Range-jump points vertical / horizontal",
+     "3352 / 15298"
+    ],
+    [
+     "L4",
+     "Kept line points vertical / horizontal",
+     "230 / 1955"
+    ],
+    [
+     "C1",
+     "Image size",
+     "1600 x 900 px"
+    ],
+    [
+     "C3",
+     "LSD segments all / >= 8 px",
+     "3599 / 2698"
+    ],
+    [
+     "C4",
+     "Segments kept (>= 20 px)",
+     "477"
+    ],
+    [
+     "O",
+     "Sliding window",
+     "9 of 9 updates"
+    ],
+    [
+     "O",
+     "Window score coarse map (w 10 px) start -> end",
+     "0.1594 -> 0.1595"
+    ],
+    [
+     "O",
+     "Window score fine map (w 4 px) start -> end",
+     "0.1534 -> 0.1534"
+    ],
+    [
+     "O",
+     "Accepted steps coarse / fine",
+     "1 / 0"
+    ],
+    [
+     "O",
+     "Fine-map score: current -> candidate",
+     "0.1526 -> 0.1534  (+0.5 %)"
+    ],
+    [
+     "O",
+     "Decision (gate 5 % score gain)",
+     "kept current extrinsics"
+    ],
+    [
+     "O",
+     "Updates applied so far",
+     "8 of 47"
+    ],
+    [
+     "E",
+     "Correction roll / pitch / yaw [deg]",
+     "-0.120 / -2.100 / -0.720"
+    ],
+    [
+     "E",
+     "Estimated mounting error r / p / y [deg]",
+     "+0.120 / +2.100 / +0.720"
+    ],
+    [
+     "E",
+     "Injected mounting error r / p / y [deg]",
+     "+0.500 / +1.000 / +0.500"
+    ],
+    [
+     "E",
+     "Residual error r / p / y [deg]",
+     "+0.380 / -1.100 / -0.220"
+    ],
+    [
+     "E",
+     "Confidence (share of points on lines)",
+     "0.09"
+    ],
+    [
+     "E",
+     "T_cam<-ego row 1",
+     "+0.0183  -0.9998  -0.0020  +0.0051"
+    ],
+    [
+     "E",
+     "T_cam<-ego row 2",
+     "-0.0423  +0.0012  -0.9991  +1.5205"
+    ],
+    [
+     "E",
+     "T_cam<-ego row 3",
+     "+0.9989  +0.0183  -0.0422  -1.6923"
+    ]
+   ],
+   "accepted": false,
+   "est_deg": [
+    0.12,
+    2.1,
+    0.72
+   ],
+   "truth_deg": [
+    0.5,
+    1.0,
+    0.5
+   ],
+   "residual_deg": [
+    0.38,
+    -1.1,
+    -0.22
+   ],
+   "confidence": 0.0871
+  },
+  {
+   "t": 18.7125,
+   "image": "calib_0047.jpg",
+   "k": 372,
+   "rows": [
+    [
+     "Input",
+     "LiDAR sweep (LIDAR_TOP)",
+     "#372  t = 18.698 s"
+    ],
+    [
+     "Input",
+     "Camera image (CAM_FRONT)",
+     "t = 18.712 s  (dt +15 ms)"
+    ],
+    [
+     "Input",
+     "Result available at",
+     "t = 18.712 s"
+    ],
+    [
+     "L1",
+     "Points in current sweep",
+     "34752"
+    ],
+    [
+     "L2",
+     "Points after local mapping (3 sweeps)",
+     "104224"
+    ],
+    [
+     "L3",
+     "Range-jump points vertical / horizontal",
+     "3346 / 16122"
+    ],
+    [
+     "L4",
+     "Kept line points vertical / horizontal",
+     "253 / 1552"
+    ],
+    [
+     "C1",
+     "Image size",
+     "1600 x 900 px"
+    ],
+    [
+     "C3",
+     "LSD segments all / >= 8 px",
+     "2974 / 2273"
+    ],
+    [
+     "C4",
+     "Segments kept (>= 20 px)",
+     "539"
+    ],
+    [
+     "O",
+     "Sliding window",
+     "9 of 9 updates"
+    ],
+    [
+     "O",
+     "Window score coarse map (w 10 px) start -> end",
+     "0.1469 -> 0.1508"
+    ],
+    [
+     "O",
+     "Window score fine map (w 4 px) start -> end",
+     "0.1389 -> 0.1423"
+    ],
+    [
+     "O",
+     "Accepted steps coarse / fine",
+     "5 / 4"
+    ],
+    [
+     "O",
+     "Fine-map score: current -> candidate",
+     "0.1375 -> 0.1423  (+3.5 %)"
+    ],
+    [
+     "O",
+     "Decision (gate 5 % score gain)",
+     "kept current extrinsics"
+    ],
+    [
+     "O",
+     "Updates applied so far",
+     "8 of 48"
+    ],
+    [
+     "E",
+     "Correction roll / pitch / yaw [deg]",
+     "-0.120 / -2.100 / -0.720"
+    ],
+    [
+     "E",
+     "Estimated mounting error r / p / y [deg]",
+     "+0.120 / +2.100 / +0.720"
+    ],
+    [
+     "E",
+     "Injected mounting error r / p / y [deg]",
+     "+0.500 / +1.000 / +0.500"
+    ],
+    [
+     "E",
+     "Residual error r / p / y [deg]",
+     "+0.380 / -1.100 / -0.220"
+    ],
+    [
+     "E",
+     "Confidence (share of points on lines)",
+     "0.11"
+    ],
+    [
+     "E",
+     "T_cam<-ego row 1",
+     "+0.0183  -0.9998  -0.0020  +0.0051"
+    ],
+    [
+     "E",
+     "T_cam<-ego row 2",
+     "-0.0423  +0.0012  -0.9991  +1.5205"
+    ],
+    [
+     "E",
+     "T_cam<-ego row 3",
+     "+0.9989  +0.0183  -0.0422  -1.6923"
+    ]
+   ],
+   "accepted": false,
+   "est_deg": [
+    0.12,
+    2.1,
+    0.72
+   ],
+   "truth_deg": [
+    0.5,
+    1.0,
+    0.5
+   ],
+   "residual_deg": [
+    0.38,
+    -1.1,
+    -0.22
+   ],
+   "confidence": 0.1111
+  },
+  {
+   "t": 19.1125,
+   "image": "calib_0048.jpg",
+   "k": 380,
+   "rows": [
+    [
+     "Input",
+     "LiDAR sweep (LIDAR_TOP)",
+     "#380  t = 19.098 s"
+    ],
+    [
+     "Input",
+     "Camera image (CAM_FRONT)",
+     "t = 19.112 s  (dt +15 ms)"
+    ],
+    [
+     "Input",
+     "Result available at",
+     "t = 19.112 s"
+    ],
+    [
+     "L1",
+     "Points in current sweep",
+     "34688"
+    ],
+    [
+     "L2",
+     "Points after local mapping (3 sweeps)",
+     "104128"
+    ],
+    [
+     "L3",
+     "Range-jump points vertical / horizontal",
+     "3509 / 16434"
+    ],
+    [
+     "L4",
+     "Kept line points vertical / horizontal",
+     "277 / 1746"
+    ],
+    [
+     "C1",
+     "Image size",
+     "1600 x 900 px"
+    ],
+    [
+     "C3",
+     "LSD segments all / >= 8 px",
+     "3238 / 2530"
+    ],
+    [
+     "C4",
+     "Segments kept (>= 20 px)",
+     "608"
+    ],
+    [
+     "O",
+     "Sliding window",
+     "9 of 9 updates"
+    ],
+    [
+     "O",
+     "Window score coarse map (w 10 px) start -> end",
+     "0.1361 -> 0.1361"
+    ],
+    [
+     "O",
+     "Window score fine map (w 4 px) start -> end",
+     "0.1275 -> 0.1426"
+    ],
+    [
+     "O",
+     "Accepted steps coarse / fine",
+     "0 / 8"
+    ],
+    [
+     "O",
+     "Fine-map score: current -> candidate",
+     "0.1275 -> 0.1426  (+11.9 %)"
+    ],
+    [
+     "O",
+     "Decision (gate 5 % score gain)",
+     "APPLIED: extrinsics updated"
+    ],
+    [
+     "O",
+     "Updates applied so far",
+     "9 of 49"
+    ],
+    [
+     "E",
+     "Correction roll / pitch / yaw [deg]",
+     "+0.000 / -2.220 / -0.660"
+    ],
+    [
+     "E",
+     "Estimated mounting error r / p / y [deg]",
+     "-0.000 / +2.220 / +0.660"
+    ],
+    [
+     "E",
+     "Injected mounting error r / p / y [deg]",
+     "+0.500 / +1.000 / +0.500"
+    ],
+    [
+     "E",
+     "Residual error r / p / y [deg]",
+     "+0.500 / -1.220 / -0.160"
+    ],
+    [
+     "E",
+     "Confidence (share of points on lines)",
+     "0.21"
+    ],
+    [
+     "E",
+     "T_cam<-ego row 1",
+     "+0.0172  -0.9999  +0.0001  +0.0051"
+    ],
+    [
+     "E",
+     "T_cam<-ego row 2",
+     "-0.0444  -0.0009  -0.9990  +1.5205"
+    ],
+    [
+     "E",
+     "T_cam<-ego row 3",
+     "+0.9989  +0.0172  -0.0444  -1.6923"
+    ]
+   ],
+   "accepted": true,
+   "est_deg": [
+    -0.0,
+    2.22,
+    0.66
+   ],
+   "truth_deg": [
+    0.5,
+    1.0,
+    0.5
+   ],
+   "residual_deg": [
+    0.5,
+    -1.22,
+    -0.16
+   ],
+   "confidence": 0.2121
+  },
+  {
+   "t": 19.5125,
+   "image": "calib_0049.jpg",
+   "k": 388,
+   "rows": [
+    [
+     "Input",
+     "LiDAR sweep (LIDAR_TOP)",
+     "#388  t = 19.499 s"
+    ],
+    [
+     "Input",
+     "Camera image (CAM_FRONT)",
+     "t = 19.512 s  (dt +14 ms)"
+    ],
+    [
+     "Input",
+     "Result available at",
+     "t = 19.512 s"
+    ],
+    [
+     "L1",
+     "Points in current sweep",
+     "34688"
+    ],
+    [
+     "L2",
+     "Points after local mapping (3 sweeps)",
+     "104032"
+    ],
+    [
+     "L3",
+     "Range-jump points vertical / horizontal",
+     "3487 / 15927"
+    ],
+    [
+     "L4",
+     "Kept line points vertical / horizontal",
+     "415 / 1868"
+    ],
+    [
+     "C1",
+     "Image size",
+     "1600 x 900 px"
+    ],
+    [
+     "C3",
+     "LSD segments all / >= 8 px",
+     "3202 / 2497"
+    ],
+    [
+     "C4",
+     "Segments kept (>= 20 px)",
+     "539"
+    ],
+    [
+     "O",
+     "Sliding window",
+     "9 of 9 updates"
+    ],
+    [
+     "O",
+     "Window score coarse map (w 10 px) start -> end",
+     "0.1317 -> 0.1359"
+    ],
+    [
+     "O",
+     "Window score fine map (w 4 px) start -> end",
+     "0.1280 -> 0.1343"
+    ],
+    [
+     "O",
+     "Accepted steps coarse / fine",
+     "1 / 5"
+    ],
+    [
+     "O",
+     "Fine-map score: current -> candidate",
+     "0.1321 -> 0.1343  (+1.6 %)"
+    ],
+    [
+     "O",
+     "Decision (gate 5 % score gain)",
+     "kept current extrinsics"
+    ],
+    [
+     "O",
+     "Updates applied so far",
+     "9 of 50"
+    ],
+    [
+     "E",
+     "Correction roll / pitch / yaw [deg]",
+     "+0.000 / -2.220 / -0.660"
+    ],
+    [
+     "E",
+     "Estimated mounting error r / p / y [deg]",
+     "-0.000 / +2.220 / +0.660"
+    ],
+    [
+     "E",
+     "Injected mounting error r / p / y [deg]",
+     "+0.500 / +1.000 / +0.500"
+    ],
+    [
+     "E",
+     "Residual error r / p / y [deg]",
+     "+0.500 / -1.220 / -0.160"
+    ],
+    [
+     "E",
+     "Confidence (share of points on lines)",
+     "0.12"
+    ],
+    [
+     "E",
+     "T_cam<-ego row 1",
+     "+0.0172  -0.9999  +0.0001  +0.0051"
+    ],
+    [
+     "E",
+     "T_cam<-ego row 2",
+     "-0.0444  -0.0009  -0.9990  +1.5205"
+    ],
+    [
+     "E",
+     "T_cam<-ego row 3",
+     "+0.9989  +0.0172  -0.0444  -1.6923"
+    ]
+   ],
+   "accepted": false,
+   "est_deg": [
+    -0.0,
+    2.22,
+    0.66
+   ],
+   "truth_deg": [
+    0.5,
+    1.0,
+    0.5
+   ],
+   "residual_deg": [
+    0.5,
+    -1.22,
+    -0.16
+   ],
+   "confidence": 0.1198
+  }
+ ]
+}

@@ -1,3 +1,18 @@
 # GitHub language statistics (Linguist): the app is C++ (Source/); Tools/ holds the
 # Python data-preparation scripts, so they are excluded from the language bar.
 Tools/** linguist-vendored
+
+# Line endings: every text file is stored and checked out with LF (the files are written with LF;
+# VS 2022 and UE 4.27 handle LF). This overrides core.autocrlf=true, so "git add" no longer warns
+# "LF will be replaced by CRLF".
+* text=auto eol=lf
+*.sln text eol=crlf
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# Binary data
+*.mp4 binary
+*.jpg binary
+*.png binary
+*.uasset binary
+*.umap binary

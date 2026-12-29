@@ -142,7 +142,7 @@ D={'format':'FusionInspector/2','scene':'nuScenes v1.0-mini scene-0796','dataset
              f'. Keyframe metrics (GT <= 50 m, 2 m match): recall {MET["recall"]:.2f}, precision {MET["precision"]:.2f}, CSI {csi:.2f}, '
              f'position error {MET["pos_err_mean_m"]:.2f} m, velocity error {MET["vel_err_mean_mps"]:.2f} m/s'),
    'video':{'file':f'fusion_bev_{TAG}_20fps.mp4','width':1700,'height':900,'fps':20,'frames':len(frames),'bev_rect':[0,0,900,900],'cam_rect':[900,0,800,450]},
-   'tab_order':['cdi','rdi','pmoi','bev','history'],   # sensor level -> fused -> history
+   'tab_order':['calib','cdi','rdi','pmoi','bev','history'],   # calibration, sensor level -> fused -> history
    'pmoi_columns':PMOI_COLS,'tables':tables,'frames':frames}
 fn=f'{OUT}/inspector_data_{TAG}.json'; json.dump(D,open(fn,'w'),ensure_ascii=False,separators=(',',':'))
 print(fn,os.path.getsize(fn)//1024,'KB',[ (t['key'],len(t['rows'])) for t in tables], 'linked', [sum(r[5] is not None for r in t['rows']) for t in tables])

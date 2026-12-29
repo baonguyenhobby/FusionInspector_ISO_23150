@@ -2,6 +2,8 @@
 #include "FusionDataset.h"
 #include "SFusionVideoView.h"
 #include "SIsoTable.h"
+#include "SCalibrationView.h"
+#include "CalibDataset.h"
 #include "MediaPlayer.h"
 #include "MediaTexture.h"
 #include "IMediaTextureSample.h"
@@ -57,6 +59,7 @@ void SFusionInspector::Construct(const FArguments& InArgs)
 	Data = InArgs._Dataset;
 	Player = InArgs._MediaPlayer;
 	SampleQueue = InArgs._SampleQueue;
+	Calib = InArgs._Calibration;
 
 	SAssignNew(PmoiTable, SIsoTable);
 	SAssignNew(HistoryTable, SIsoTable);
@@ -208,12 +211,14 @@ void SFusionInspector::Construct(const FArguments& InArgs)
 	];
 
 	// Data-driven part: one tab, picker and legend entry per detection table
-	// Tab buttons in the order given by the data file (switcher index: 0 PMOI, 1 history, 2+t table t)
-	const int32 NumTabs = 2 + Data->Tables.Num();
+	// Tab buttons in the order given by the data file (switcher index: 0 PMOI, 1 history, 2+t table t,
+	// then the calibration tab, key "calib", if calibration data was loaded)
+	CalibTab = Calib.IsValid() ? 2 + Data->Tables.Num() : INDEX_NONE;
+	const int32 NumTabs = 2 + Data->Tables.Num() + (Calib.IsValid() ? 1 : 0);
 	TArray<int32> Order;
 	for (const FString& Key : Data->TabOrder)
 	{
-		int32 Index = Key == TEXT("pmoi") ? 0 : Key == TEXT("history") ? 1 : INDEX_NONE;
+		int32 Index = Key == TEXT("pmoi") ? 0 : Key == TEXT("history") ? 1 : Key == TEXT("calib") ? CalibTab : INDEX_NONE;
 		for (int32 t = 0; Index == INDEX_NONE && t < Data->Tables.Num(); ++t)
 		{
 			if (Data->Tables[t].Key == Key) { Index = 2 + t; }
@@ -238,6 +243,16 @@ void SFusionInspector::Construct(const FArguments& InArgs)
 		[
 			SNew(STextBlock).Font(Font(9, "Bold")).ColorAndOpacity(T.Color)
 			.Text(FText::FromString(FString::Printf(TEXT("%s = its %s     "), *ColorName(T.Color), *T.Title)))
+		];
+	}
+	if (Calib.IsValid())
+	{
+		Switcher->AddSlot()
+		[
+			SAssignNew(CalibView, SCalibrationView)
+			.Calibration(Calib)
+			.Cycle_Lambda([this]() { return Data->Frames.IsValidIndex(CurrentFrame) ? Data->Frames[CurrentFrame].Cycle : 0; })
+			.Time_Lambda([this]() { return Data->Frames.IsValidIndex(CurrentFrame) ? Data->Frames[CurrentFrame].Time : 0.0; })
 		];
 	}
 	RefreshInspector(true);
@@ -700,6 +715,7 @@ FText SFusionInspector::GetTabLabel(int32 Tab) const
 {
 	if (Tab == 0) return LOCTEXT("TabPmoi", "PMOI (fused)");
 	if (Tab == 1) return LOCTEXT("TabHist", "Track history");
+	if (Tab == CalibTab && CalibView.IsValid()) return CalibView->GetTabLabel();
 	const int32 t = Tab - 2;
 	if (!Data->Tables.IsValidIndex(t)) return FText::GetEmpty();
 	return FText::FromString(FString::Printf(TEXT("%s (%d)"), *Data->Tables[t].Title, Views.IsValidIndex(t) ? Views[t].Options.Num() : 0));

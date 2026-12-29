@@ -6,6 +6,6 @@ public class FusionInspector : ModuleRules
 	{
 		PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;
 		PublicDependencyModuleNames.AddRange(new string[] { "Core", "CoreUObject", "Engine", "InputCore" });
-		PrivateDependencyModuleNames.AddRange(new string[] { "Slate", "SlateCore", "ApplicationCore", "MediaAssets", "Media", "MediaUtils", "Json" });
+		PrivateDependencyModuleNames.AddRange(new string[] { "Slate", "SlateCore", "ApplicationCore", "MediaAssets", "Media", "MediaUtils", "Json", "ImageWrapper" });
 	}
 }

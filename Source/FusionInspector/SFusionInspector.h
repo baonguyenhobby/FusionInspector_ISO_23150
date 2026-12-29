@@ -9,6 +9,8 @@
 typedef TSharedPtr<FMediaTextureSampleQueue, ESPMode::ThreadSafe> FFusionSampleQueuePtr;
 
 class FFusionDataset;
+class FCalibDataset;
+class SCalibrationView;
 class UMediaPlayer;
 class UMediaTexture;
 class SIsoTable;
@@ -18,7 +20,8 @@ class SWidgetSwitcher;
 /**
  * Root widget: video (left) with timeline, object inspector (right) with tabs
  * PMOI (fused object signals) | Track history | one tab per detection table of the dataset
- * (classic: RDI radar + CDI camera; BEVFusion: RDI radar + BEVFusion objects).
+ * (classic: RDI radar + CDI camera; BEVFusion: RDI radar + BEVFusion objects)
+ * | Extrinsic calibration (online LiDAR-camera calibration per cycle, book Fig. 3.2) if its data is present.
  * Keys: Space play/pause, Left/Right one cycle, Home/End, Esc clears the selection.
  */
 class SFusionInspector : public SCompoundWidget
@@ -30,6 +33,8 @@ public:
 	SLATE_ARGUMENT(UMediaTexture*, MediaTexture)
 	/** Receives every decoded video sample: its time stamp tells which frame is really on screen. */
 	SLATE_ARGUMENT(FFusionSampleQueuePtr, SampleQueue)
+	/** Optional: online extrinsic calibration data (adds the "Extrinsic calibration" tab). */
+	SLATE_ARGUMENT(TSharedPtr<FCalibDataset>, Calibration)
 	SLATE_END_ARGS()
 
 	void Construct(const FArguments& InArgs);
@@ -107,5 +112,9 @@ private:
 		TSharedPtr<SComboBox<TSharedPtr<int32>>> Combo;
 	};
 	TArray<FTableView> Views;          // index = FFusionDataset::Tables index
+
+	TSharedPtr<FCalibDataset> Calib;
+	TSharedPtr<SCalibrationView> CalibView;
+	int32 CalibTab = INDEX_NONE;       // switcher index of the calibration tab
 	TArray<int32> GetChosenRows() const;
 };
