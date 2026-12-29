@@ -1,4 +1,6 @@
 """20 FPS BEV + camera video where video frame k-1 == fusion cycle k (50 ms).
+Camera panel: the 360 deg surround of the 6 cameras from Tools/render_pano.py (PANO_DIR, default OUT/pano),
+or CAM_FRONT alone if that is missing.
 Also writes pick data: per frame, the pixel polygon of every fused object and the pixel position of
 every radar point / camera box shown, so a viewer can map mouse clicks back to ISO 23150 rows."""
 import sys, os, json, pickle, subprocess, numpy as np, cv2
@@ -31,7 +33,12 @@ def legend(img):
     T(img,'BEVFusion: 6 cameras + LiDAR' if BEVMODE else '* no camera classification yet',(x0+8,y),0.34,(150,150,150))
 OUT=os.environ.get('FUSION_OUT','out'); TAG=sys.argv[1] if len(sys.argv)>1 else 'LRC'
 W,H=1700,900
-CAMX,CAMY,CAMS=900,0,0.5   # camera panel shows CAM_FRONT only (all 6 cameras are in the CDI data)
+CAMX,CAMY,CAMS=900,0,0.5   # camera panel position; CAM_FRONT tile scale when no panorama is available
+# 360 deg surround panel (6 cameras, Tools/render_pano.py): frame k-1 = cycle k, plus pick rectangles of all CDI boxes
+PANO_DIR=os.environ.get('PANO_DIR',OUT+'/pano')
+PANO=cv2.VideoCapture(PANO_DIR+'/pano_panel_20fps.mp4') if os.path.exists(PANO_DIR+'/pano_panel_20fps.mp4') else None
+PANO_VIS={v['cycle']:v['cdi_vis'] for v in json.load(open(PANO_DIR+'/pano_vis.json'))} if PANO is not None else {}
+print('camera panel:','360 deg surround from '+PANO_DIR if PANO is not None else 'CAM_FRONT only')
 C=pickle.load(open(OUT+'/sensor_cache20.pkl','rb')); M=json.load(open(f'{OUT}/pmoi20_{TAG}.json'))
 BEVMODE=(TAG=='BEV')
 BEVE=pickle.load(open(OUT+'/bev_events.pkl','rb')) if BEVMODE else []
@@ -82,7 +89,7 @@ for m in M:
         for i,dd in enumerate(dets):
             r,az,el=dd['Position {radial distance, azimuth, elevation}']; rr=r or 40; a2=az-dyaw
             if not BEVMODE: cv2.line(img,ipx(*cpos),ipx(cpos[0]+rr*np.cos(a2),cpos[1]+rr*np.sin(a2)),(0,170,255),1,cv2.LINE_AA)
-            if ch_=='CAM_FRONT':
+            if PANO is None and ch_=='CAM_FRONT':
                 u0,v0,u1,v1=dd['_bbox_px']; cvis.append([d['token'],i,round(CAMX+u0*CAMS,1),round(CAMY+v0*CAMS,1),round(CAMX+u1*CAMS,1),round(CAMY+v1*CAMS,1)])
     kb=[kk for kk in keys if kk[0]<=tick+1e-3]; ka=[kk for kk in keys if kk[0]>tick+1e-3]   # interpolated GT, display only
     if kb:
@@ -109,7 +116,13 @@ for m in M:
     fr=np.full((H,W,3),12,np.uint8); fr[:,:900]=img
     T(fr,f'Cycle {k:3d}   t = {tick-t_ref:6.2f} s   (50 ms cycles)',(12,24),0.6,(255,255,255),1)
     T(fr,'BEV ego frame (ISO 8855): x fwd / y left',(12,48),0.45,(170,170,170))
-    if 'CAM_FRONT' in last_cam:
+    panel_h=450
+    if PANO is not None:
+        ok,panel=PANO.read()
+        if not ok: raise SystemExit(f'panorama video ended before cycle {k}')
+        fr[CAMY:CAMY+panel.shape[0],CAMX:CAMX+panel.shape[1]]=panel; panel_h=panel.shape[0]
+        cvis=[[tok,i,round(CAMX+x0,1),round(CAMY+y0,1),round(CAMX+x1,1),round(CAMY+y1,1)] for tok,i,x0,y0,x1,y1 in PANO_VIS.get(k,[])]
+    elif 'CAM_FRONT' in last_cam:
         d,dets=last_cam['CAM_FRONT']
         if tiletok.get('F')!=d['token']:
             im=cv2.imread(DATA+d['filename'])
@@ -118,8 +131,11 @@ for m in M:
                 T(im,f"{dd['Detection classification type'][6:]} {dd['Detection classification type – confidence']:.0f}%",(u0,max(v0-8,20)),0.8,c,2)
             tileimg['F']=cv2.resize(im,(800,450),interpolation=cv2.INTER_AREA); tiletok['F']=d['token']
         fr[0:450,900:1700]=tileimg['F']
-    T(fr,'CAM_FRONT + YOLOv8n CDI boxes (reference, not fused). CDI tab: all 6 cameras' if BEVMODE else 'CAM_FRONT  YOLOv8n -> ISO 23150 CDI   (CDI tab: all 6 cameras)',(910,474),0.5,(0,170,255))
-    y0=505; h_=m['header']
+    if PANO is not None:
+        T(fr,'360 deg surround (6 cameras) + YOLOv8n CDI boxes (reference, not fused)' if BEVMODE else '360 deg surround (6 cameras)  YOLOv8n -> ISO 23150 CDI boxes',(910,CAMY+panel_h+24),0.5,(0,170,255))
+    else:
+        T(fr,'CAM_FRONT + YOLOv8n CDI boxes (reference, not fused). CDI tab: all 6 cameras' if BEVMODE else 'CAM_FRONT  YOLOv8n -> ISO 23150 CDI   (CDI tab: all 6 cameras)',(910,474),0.5,(0,170,255))
+    y0=CAMY+panel_h+55; h_=m['header']
     T(fr,f"Fused PMOI   cycle {k}   objects {h_['Number of valid potentially moving objects']}   (pause + click an object to inspect)",(910,y0),0.5,(255,255,255))
     T(fr,"ID   class         x[m]    y[m]   vx[m/s]  vy[m/s]  status      sensors",(910,y0+28),0.45,(160,160,160))
     for i,o in enumerate(sorted(m['objects'],key=lambda o:np.hypot(*o['Position – object level {x, y, z}'][:2]))[:10]):

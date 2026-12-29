@@ -15,7 +15,7 @@ Two data sets are included, so you can compare a classic object-level pipeline w
 | **BEVFusion + radar** (default) | `Data/BEVFusion` | BEVFusion 3D objects (6 cameras + LiDAR, 2 Hz keyframes), plus radar Doppler as a velocity-only update | RDI radar · BEVFusion objects · CDI camera (reference only) |
 | **Classic** | `Data/Classic` | LiDAR clusters (object level) + radar RDI + YOLOv8n camera CDI from all 6 cameras | RDI radar · CDI camera |
 
-The CDI tab lists the YOLOv8n detections of **all 6 cameras** (front, front-left, front-right, back, back-left, back-right); the Sensor ID column names the camera. The video shows only CAM_FRONT, so the overlay draws CDI boxes for front-camera detections only.
+The CDI tab lists the YOLOv8n detections of **all 6 cameras** (front, front-left, front-right, back, back-left, back-right); the Sensor ID column names the camera. The camera panel of the video (top right) is a **360° surround view** of all 6 cameras: a cylindrical stitch in two rows of 180° (row 1: left → front → right; row 2: left → rear → right, a mirror view like a rear-view mirror, so the left side of the car is on the left in both rows and the rear images appear mirrored), with azimuth ticks and the camera names at their optical axes. The YOLOv8n CDI boxes of every camera are drawn on it, and the overlay highlights the CDI rows of any camera. The stitch assumes all cameras sit at one point, so very close objects can show a small seam where two cameras overlap.
 
 In the BEVFusion data set the camera images go into BEVFusion itself, so the YOLOv8 CDI detections are **not** a tracker input. They are listed for reference only. Each one is linked to the fused object whose projected 3D box overlaps it most (IoU ≥ 0.2).
 
@@ -176,7 +176,8 @@ The C++ code reads the tables generically. To add another sensor interface (an u
 | Classic fusion (L, LR, LRC) | `fusion.py`, `run20.py` | `pmoi20_<TAG>.json`, `refs20_<TAG>.json` |
 | BEVFusion + radar tracker | `fusion_bev.py`, `run_bev.py` | `pmoi20_BEV.json`, `refs20_BEV.json`, `bev_events.pkl` |
 | Metrics | `evaluate20.py`, `iou_ap.py` | `metrics20.json` |
-| Video and pick geometry | `render20.py <TAG>` | `fusion_bev_<TAG>_20fps.mp4`, `pick20_<TAG>.json` |
+| 360° camera panel (where the camera images are) | `build_pano_plan.py BEV`, then `render_pano.py pano_plan.json <out>/pano` (math in `pano.py`) | `pano_panel_20fps.mp4`, `pano_vis.json` |
+| Video and pick geometry | `render20.py <TAG>` (`PANO_DIR` = folder of the 360° panel; CAM_FRONT only without it) | `fusion_bev_<TAG>_20fps.mp4`, `pick20_<TAG>.json` |
 | Inspector data | `export_inspector2.py BEV` or `export_inspector2.py LRC` | `inspector_data_<TAG>.json` |
 | 3D view: LiDAR sweeps, ground truth, sensor rig | `export_scene3d.py --out Data/Scene3D` (`--voxel`, `--range` to trade size for density) | `scene3d.json`, `points_N.bin` |
 | Extrinsic calibration tab | `export_calib.py --out Data/Calibration` (algorithm in `calib_lines.py`; needs `opencv-python`, `scikit-learn`) | `calib_data.json`, `calib_NNNN.jpg` |
