@@ -91,25 +91,37 @@ class Rig:
             panel[ROW_Y[row]:ROW_Y[row] + RH] = out
         return panel
 
+    def pix_to_pano(self, name, pts, row=None, azc=None):
+        """Camera pixels (full res, N x 2) -> panel pixels. All points go to one row (that of azimuth azc,
+        default: the first point), with azimuths unwrapped next to azc so x may run past the row end."""
+        c = self.cams[name]
+        rays = (np.c_[pts, np.ones(len(pts))] @ np.linalg.inv(c['K']).T) @ c['R'].T     # camera -> ego
+        az = np.degrees(np.arctan2(rays[:, 1], rays[:, 0]))
+        el = np.degrees(np.arctan2(rays[:, 2], np.hypot(rays[:, 0], rays[:, 1])))
+        if azc is None: azc = az[0]
+        if row is None: row, _ = az_to_rowx(azc)
+        ref = azc if row == 0 else azc % 360.0
+        au = ref + ((az - ref + 180.0) % 360.0 - 180.0)
+        xs = (90.0 - au) * PPD if row == 0 else (au - 90.0) * PPD
+        return row, np.c_[xs, el_to_y(row, el)]
+
     def box_outline(self, name, bbox, n=6):
-        """Camera bbox (full-res pixels) -> (row, polygon in panel pixels) along its edges, or None."""
-        c = self.cams[name]; u0, v0, u1, v1 = bbox
+        """Camera bbox (full-res pixels) -> (row, polygon in panel pixels) along its edges."""
+        u0, v0, u1, v1 = bbox
         t = np.linspace(0, 1, n)
         pts = np.r_[np.c_[u0 + (u1 - u0) * t, np.full(n, v0)], np.c_[np.full(n, u1), v0 + (v1 - v0) * t],
                     np.c_[u1 - (u1 - u0) * t, np.full(n, v1)], np.c_[np.full(n, u0), v1 - (v1 - v0) * t]]
-        Ki = np.linalg.inv(c['K'])
-        rays = (np.c_[pts, np.ones(len(pts))] @ Ki.T) @ c['R'].T                 # camera -> ego
-        az = np.degrees(np.arctan2(rays[:, 1], rays[:, 0]))
-        el = np.degrees(np.arctan2(rays[:, 2], np.hypot(rays[:, 0], rays[:, 1])))
-        # the outline stays in the row of the box centre (x may run past the row end and is clipped)
-        cr = (np.array([(u0 + u1) / 2, (v0 + v1) / 2, 1.0]) @ Ki.T) @ c['R'].T
-        azc = np.degrees(np.arctan2(cr[1], cr[0]))
-        row, _ = az_to_rowx(azc)
-        ref = azc if row == 0 else azc % 360.0
-        au = ref + ((az - ref + 180.0) % 360.0 - 180.0)          # azimuths unwrapped next to the centre
-        xs = (90.0 - au) * PPD if row == 0 else (au - 90.0) * PPD
-        poly = np.c_[xs, el_to_y(row, el)]
-        return row, poly
+        c = self.cams[name]
+        cr = (np.array([(u0 + u1) / 2, (v0 + v1) / 2, 1.0]) @ np.linalg.inv(c['K']).T) @ c['R'].T
+        return self.pix_to_pano(name, pts, azc=np.degrees(np.arctan2(cr[1], cr[0])))
+
+    def to_camera(self, name, P):
+        """Points in that camera's ego frame (N x 3) -> (pixels N x 2, depth N)."""
+        c = self.cams[name]
+        pc = (P - c['t']) @ c['R']                       # ego -> camera (R is camera -> ego)
+        z = pc[:, 2]
+        zz = np.where(z > 1e-3, z, 1e-3)
+        return np.c_[c['K'][0, 0] * pc[:, 0] / zz + c['K'][0, 2], c['K'][1, 1] * pc[:, 1] / zz + c['K'][1, 2]], z
 
 
 def decorate(panel, rig):
@@ -136,18 +148,24 @@ def decorate(panel, rig):
     return panel
 
 
+def row_view(panel, row):
+    """Drawing surface of one row: lines and text are clipped to that row."""
+    return panel[ROW_Y[row]:ROW_Y[row] + RH]
+
+
 def draw_boxes(panel, rig, name, dets):
-    """YOLO CDI boxes of one camera on the panel. Returns pick rectangles [(det index, x0, y0, x1, y1)]."""
+    """YOLO CDI boxes of one camera on the panel (thin). Returns pick rectangles [(det index, x0, y0, x1, y1)]."""
     rects = []
     for i, (u0, v0, u1, v1, cls, conf) in enumerate(dets):
         row, poly = rig.box_outline(name, (u0, v0, u1, v1))
         col = COL.get(cls, (200, 200, 200))
-        cv2.polylines(panel, [np.round(poly).astype(np.int32)], True, col, 1, cv2.LINE_AA)
+        cv2.polylines(row_view(panel, row), [np.round(poly - [0, ROW_Y[row]]).astype(np.int32)], True, col, 1, cv2.LINE_AA)
         x0, y0 = poly.min(0); x1, y1 = poly.max(0)
         x0, x1 = max(x0, 0.0), min(x1, PW - 1.0); y0, y1 = max(y0, ROW_Y[row]), min(y1, ROW_Y[row] + RH - 1.0)
         if x1 <= x0 or y1 <= y0: continue
         if x1 - x0 > 14:
-            cv2.putText(panel, f"{cls[6:]} {conf:.0f}%", (int(x0), int(max(y0 - 3, ROW_Y[row] + 9))),
+            cv2.putText(row_view(panel, row), f"{cls[6:]} {conf:.0f}%", (int(x0), int(max(y0 - 3 - ROW_Y[row], 9))),
                         cv2.FONT_HERSHEY_SIMPLEX, 0.3, col, 1, cv2.LINE_AA)
         rects.append((i, round(float(x0), 1), round(float(y0), 1), round(float(x1), 1), round(float(y1), 1)))
     return rects
+

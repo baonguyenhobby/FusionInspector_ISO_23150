@@ -176,7 +176,7 @@ The C++ code reads the tables generically. To add another sensor interface (an u
 | Classic fusion (L, LR, LRC) | `fusion.py`, `run20.py` | `pmoi20_<TAG>.json`, `refs20_<TAG>.json` |
 | BEVFusion + radar tracker | `fusion_bev.py`, `run_bev.py` | `pmoi20_BEV.json`, `refs20_BEV.json`, `bev_events.pkl` |
 | Metrics | `evaluate20.py`, `iou_ap.py` | `metrics20.json` |
-| 360° camera panel (where the camera images are) | `build_pano_plan.py BEV`, then `render_pano.py pano_plan.json <out>/pano` (math in `pano.py`) | `pano_panel_20fps.mp4`, `pano_vis.json` |
+| 360° camera panel (where the camera images are) | `build_pano_plan.py BEV`, then `render_pano.py pano_plan_BEV.json <out>/pano` (math in `pano.py`) | `pano_panel_20fps.mp4`, `pano_vis.json` |
 | Video and pick geometry | `render20.py <TAG>` (`PANO_DIR` = folder of the 360° panel; CAM_FRONT only without it) | `fusion_bev_<TAG>_20fps.mp4`, `pick20_<TAG>.json` |
 | Inspector data | `export_inspector2.py BEV` or `export_inspector2.py LRC` | `inspector_data_<TAG>.json` |
 | 3D view: LiDAR sweeps, ground truth, sensor rig | `export_scene3d.py --out Data/Scene3D` (`--voxel`, `--range` to trade size for density) | `scene3d.json`, `points_N.bin` |

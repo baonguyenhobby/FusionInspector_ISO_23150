@@ -1,5 +1,7 @@
 """Which image of each camera (and its YOLO CDI boxes) every 50 ms fusion cycle shows, taken from the
-fusion sensor cache exactly as render20.py advances it. Input of render_pano.py (runs where the images are)."""
+fusion sensor cache exactly as render20.py advances it, plus the fused PMOI objects of the cycle and the
+ego poses needed to project them. Input of render_pano.py (runs where the images are).
+    python build_pano_plan.py BEV   ->  <FUSION_OUT>/pano_plan_BEV.json   (LRC for the classic data set)"""
 import sys, os, json, pickle, numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from nusc import quat_to_R
@@ -13,11 +15,18 @@ for m in M:
         if ch.startswith('CAM_'):
             last[ch] = d['token']
             if d['token'] not in tokens:
-                tokens[d['token']] = {'channel': ch, 'filename': d['filename'],
+                tokens[d['token']] = {'channel': ch, 'filename': d['filename'], 'ts': d['timestamp'] * 1e-6,
+                    'T_e2g': np.round(np.array(d['T_e2g']), 6).tolist(),
                     'dets': [[*map(float, dd['_bbox_px']), dd['Detection classification type'], float(dd['Detection classification type – confidence'])] for dd in (a or [])]}
             if ch not in rig:
                 rig[ch] = {'K': np.array(d['calib']['camera_intrinsic']).tolist(), 'R': quat_to_R(d['calib']['rotation']).tolist(),
+                           't': list(d['calib']['translation']),
                            'w': d['width'], 'h': d['height']}
-    cycles.append({'cycle': m['header']['Cycle counter'], 'cams': dict(last)})
-json.dump({'rig': rig, 'cycles': cycles, 'tokens': tokens}, open(f'{OUT}/pano_plan.json', 'w'))
+    objs = [[o['Object ID'], o['Potentially moving object classification type'], *o['Position – object level {x, y, z}'],
+             *o['Bounding box extent {length, width, height}'], o['Orientation {yaw, pitch, roll}'][0],
+             *o['Velocity {x, y, z} – object level'][:2]] for o in m['objects']]
+    cycles.append({'cycle': m['header']['Cycle counter'], 'cams': dict(last), 'tick': tick,
+                   'T_e2g': np.round(np.array(m['_T_e2g']), 6).tolist(), 'objects': objs})
+json.dump({'tag': TAG, 'rig': rig, 'cycles': cycles, 'tokens': tokens}, open(f'{OUT}/pano_plan_{TAG}.json', 'w'),
+          default=lambda o: o.item() if hasattr(o, 'item') else float(o))
 print(len(cycles), 'cycles', len(tokens), 'images', sorted(rig))

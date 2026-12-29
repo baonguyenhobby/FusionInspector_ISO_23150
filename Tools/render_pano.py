@@ -1,6 +1,6 @@
 """Render the 360 deg surround panel of every fusion cycle (input: pano_plan.json from build_pano_plan.py).
 Run where the nuScenes camera images are:
-    NUSC_ROOT=<nuScenes root> python render_pano.py <pano_plan.json> <out_dir>
+    NUSC_ROOT=<nuScenes root> python render_pano.py <pano_plan_TAG.json> <out_dir>
 Writes <out_dir>/pano_panel_20fps.mp4 (800 x 450, frame k-1 = cycle k, near-lossless, input of render20.py)
 and <out_dir>/pano_vis.json (pick rectangles of the YOLO CDI boxes in panel pixels)."""
 import sys, os, json, subprocess, numpy as np, cv2
@@ -10,7 +10,7 @@ import pano
 plan_path, out = sys.argv[1], sys.argv[2]
 root = os.environ.get('NUSC_ROOT', '.').rstrip('/') + '/'
 P = json.load(open(plan_path)); os.makedirs(out, exist_ok=True)
-rig = pano.Rig({n: dict(K=np.array(c['K']), R=np.array(c['R']), w=c['w'], h=c['h']) for n, c in P['rig'].items()})
+rig = pano.Rig({n: dict(K=np.array(c['K']), R=np.array(c['R']), t=np.array(c['t']), w=c['w'], h=c['h']) for n, c in P['rig'].items()})
 rig.maps()
 ff = subprocess.Popen(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'bgr24', '-s', f'{pano.PW}x{pano.PH}', '-r', '20', '-i', '-',
                        '-c:v', 'libx264', '-preset', 'medium', '-crf', '12', '-g', '1', '-pix_fmt', 'yuv444p', f'{out}/pano_panel_20fps.mp4'],
