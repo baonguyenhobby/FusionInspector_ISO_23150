@@ -2,6 +2,7 @@
 #include "FusionDataset.h"
 #include "SFusionVideoView.h"
 #include "SIsoTable.h"
+#include "SObjectList.h"
 #include "SCalibrationView.h"
 #include "CalibDataset.h"
 #include "SFusion3DView.h"
@@ -83,6 +84,57 @@ void SFusionInspector::Construct(const FArguments& InArgs)
 
 	const float MaxFrame = (float)FMath::Max(1, Data->Frames.Num() - 1);
 
+	// Left pane: rendered BEV video, 3D view, or both (video on top)
+	TSharedRef<SWidget> LeftPane =
+		SNew(SVerticalBox)
+		+ SVerticalBox::Slot().FillHeight(1.f)
+		[
+			SNew(SBox)
+			.Visibility_Lambda([this]() { return LeftMode == 1 ? EVisibility::Collapsed : EVisibility::Visible; })
+			[
+				SNew(SFusionVideoView)
+				.Dataset(Data)
+				.MediaTexture(InArgs._MediaTexture)
+				.Frame_Lambda([this]() { return CurrentFrame; })
+				.SelectedId_Lambda([this]() { return SelectedId; })
+				.ShowOverlay_Lambda([this]() { return !IsPlaying() && !IsSettling(); })
+				.OnVideoClicked(this, &SFusionInspector::OnVideoClicked)
+				.SelectedRows_Lambda([this]() { return GetChosenRows(); })
+			]
+		]
+		+ SVerticalBox::Slot().FillHeight(1.f).Padding(0.f, 4.f, 0.f, 0.f)
+		[
+			SNew(SBox)
+			.Visibility_Lambda([this]() { return LeftMode == 0 || !Scene3D.IsValid() ? EVisibility::Collapsed : EVisibility::Visible; })
+			[
+				SNew(SFusion3DView)
+				.Scene(Scene3D)
+				.Frame_Lambda([this]() { return CurrentFrame; })
+				.SelectedId_Lambda([this]() { return SelectedId; })
+				.WindowCycles_Lambda([this]() { return WindowCycles; })
+				.ChosenRows_Lambda([this]() { return GetChosenRows(); })
+				.OnObjectPicked(this, &SFusionInspector::OnObjectPicked3D)
+			]
+		];
+	if (Data->bUiObjectList)
+	{
+		// Object list below the video; drag the bar between them to resize.
+		const TSharedRef<SWidget> ViewPane = LeftPane;
+		LeftPane = SNew(SSplitter)
+			.Orientation(Orient_Vertical)
+			+ SSplitter::Slot().Value(0.6f)
+			[
+				ViewPane
+			]
+			+ SSplitter::Slot().Value(0.4f)
+			[
+				SAssignNew(ObjectList, SObjectList)
+				.Dataset(Data)
+				.SelectedId_Lambda([this]() { return SelectedId; })
+				.OnObjectClicked(this, &SFusionInspector::OnObjectPicked3D)
+			];
+	}
+
 	ChildSlot
 	[
 		SNew(SBorder)
@@ -97,37 +149,7 @@ void SFusionInspector::Construct(const FArguments& InArgs)
 				SNew(SVerticalBox)
 				+ SVerticalBox::Slot().FillHeight(1.f)
 				[
-					// Left pane: rendered BEV video, 3D view, or both (video on top)
-					SNew(SVerticalBox)
-					+ SVerticalBox::Slot().FillHeight(1.f)
-					[
-						SNew(SBox)
-						.Visibility_Lambda([this]() { return LeftMode == 1 ? EVisibility::Collapsed : EVisibility::Visible; })
-						[
-							SNew(SFusionVideoView)
-							.Dataset(Data)
-							.MediaTexture(InArgs._MediaTexture)
-							.Frame_Lambda([this]() { return CurrentFrame; })
-							.SelectedId_Lambda([this]() { return SelectedId; })
-							.ShowOverlay_Lambda([this]() { return !IsPlaying() && !IsSettling(); })
-							.OnVideoClicked(this, &SFusionInspector::OnVideoClicked)
-							.SelectedRows_Lambda([this]() { return GetChosenRows(); })
-						]
-					]
-					+ SVerticalBox::Slot().FillHeight(1.f).Padding(0.f, 4.f, 0.f, 0.f)
-					[
-						SNew(SBox)
-						.Visibility_Lambda([this]() { return LeftMode == 0 || !Scene3D.IsValid() ? EVisibility::Collapsed : EVisibility::Visible; })
-						[
-							SNew(SFusion3DView)
-							.Scene(Scene3D)
-							.Frame_Lambda([this]() { return CurrentFrame; })
-							.SelectedId_Lambda([this]() { return SelectedId; })
-							.WindowCycles_Lambda([this]() { return WindowCycles; })
-							.ChosenRows_Lambda([this]() { return GetChosenRows(); })
-							.OnObjectPicked(this, &SFusionInspector::OnObjectPicked3D)
-						]
-					]
+					LeftPane
 				]
 				+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 6.f, 0.f, 2.f)
 				[
@@ -209,7 +231,7 @@ void SFusionInspector::Construct(const FArguments& InArgs)
 					+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
 					[ SNew(STextBlock).Font(Font(9, "Bold")).ColorAndOpacity(FLinearColor::White).Text(LOCTEXT("OvlChosen", "white = detection chosen in its tab     ")) ]
 					+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
-					[ SNew(STextBlock).Font(Font(9)).ColorAndOpacity(TextDim).Text(LOCTEXT("OvlVideo", "(colours inside the video: see its legend, top right of the BEV)")) ]
+					[ SNew(STextBlock).Font(Font(9)).ColorAndOpacity(TextDim).Text(LOCTEXT("OvlVideo", "(colours inside the video: see its legend)")) ]
 				]
 			]
 			+ SSplitter::Slot().Value(0.4f)
@@ -566,6 +588,7 @@ void SFusionInspector::SelectObject(int32 Id)
 void SFusionInspector::RefreshInspector(bool bSelectionChanged)
 {
 	LastRefreshedFrame = CurrentFrame;
+	if (ObjectList.IsValid()) { ObjectList->SetFrame(CurrentFrame); }
 	FillPmoi();
 	for (int32 t = 0; t < Views.Num(); ++t) { FillDetections(t); }
 	if (bSelectionChanged)

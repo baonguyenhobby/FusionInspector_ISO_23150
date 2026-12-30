@@ -50,6 +50,14 @@ void AFusionInspectorGameMode::BeginPlay()
 	if (bLoaded)
 	{
 		VideoPath = FPaths::Combine(DataDir, Dataset->VideoFile);
+		// <name>_hq.<ext> next to it = the same video in higher quality (local file, too large for the repository)
+		const FString HqPath = FPaths::Combine(FPaths::GetPath(VideoPath),
+			FPaths::GetBaseFilename(VideoPath) + TEXT("_hq") + FPaths::GetExtension(VideoPath, true));
+		if (FPaths::FileExists(HqPath))
+		{
+			VideoPath = HqPath;
+		}
+		UE_LOG(LogFusionInspector, Log, TEXT("Video: %s"), *VideoPath);
 		if (!FPaths::FileExists(VideoPath))
 		{
 			Error = FString::Printf(TEXT("Video not found: %s"), *VideoPath);
@@ -81,9 +89,14 @@ void AFusionInspectorGameMode::BeginPlay()
 		// Second sink next to the media texture: gives the time stamp of every decoded frame.
 		FFusionSampleQueuePtr SampleQueue = MakeShared<FMediaTextureSampleQueue, ESPMode::ThreadSafe>();
 		MediaPlayer->GetPlayerFacade()->AddVideoSampleSink(SampleQueue.ToSharedRef());
-		// Optional online-calibration data (same scene for every data set): <Project>/Data/Calibration,
-		// or -CalibData=<folder name under Data | folder | calib_data.json>. Missing = no calibration tab.
-		FString CalibPath = TEXT("Calibration");
+		// Optional online-calibration data: <data set folder>/Calibration if it exists, else <Project>/Data/Calibration
+		// (nuScenes), or -CalibData=<folder name under Data | folder | calib_data.json>. Missing, or recorded on another
+		// scene than the data set = no calibration tab.
+		FString CalibPath = FPaths::Combine(DataDir, TEXT("Calibration"));
+		if (!IFileManager::Get().DirectoryExists(*CalibPath))
+		{
+			CalibPath = TEXT("Calibration");
+		}
 		FParse::Value(FCommandLine::Get(), TEXT("CalibData="), CalibPath);
 		if (FPaths::IsRelative(CalibPath))
 		{
@@ -104,15 +117,25 @@ void AFusionInspectorGameMode::BeginPlay()
 				UE_LOG(LogFusionInspector, Warning, TEXT("Calibration tab disabled: %s"), *CalibError);
 				Calib.Reset();
 			}
+			else if (Calib->Scene != Dataset->Scene)
+			{
+				UE_LOG(LogFusionInspector, Log, TEXT("Calibration data belongs to \"%s\", not to \"%s\": calibration tab hidden"), *Calib->Scene, *Dataset->Scene);
+				Calib.Reset();
+			}
 		}
 		else
 		{
 			UE_LOG(LogFusionInspector, Log, TEXT("No calibration data at %s (run Tools/export_calib.py): calibration tab hidden"), *CalibPath);
 		}
 
-		// 3D view: LiDAR sweeps, ground truth and sensor rig from <Project>/Data/Scene3D (or -Scene3D=<folder|json>).
-		// Without that file the 3D view still shows the fused objects and the detections of the data set.
-		FString ScenePath = TEXT("Scene3D");
+		// 3D view: LiDAR sweeps, ground truth and sensor rig from <data set folder>/Scene3D if it exists, else from
+		// <Project>/Data/Scene3D (shared by the nuScenes data sets), or -Scene3D=<folder|json>. Without a file for this
+		// scene the 3D view still shows the fused objects and the detections of the data set.
+		FString ScenePath = FPaths::Combine(DataDir, TEXT("Scene3D"));
+		if (!IFileManager::Get().DirectoryExists(*ScenePath))
+		{
+			ScenePath = TEXT("Scene3D");
+		}
 		FParse::Value(FCommandLine::Get(), TEXT("Scene3D="), ScenePath);
 		if (FPaths::IsRelative(ScenePath))
 		{
@@ -131,6 +154,11 @@ void AFusionInspectorGameMode::BeginPlay()
 			if (!Scene3D->Load(ScenePath, SceneError))
 			{
 				UE_LOG(LogFusionInspector, Warning, TEXT("3D scene data not loaded: %s"), *SceneError);
+				Scene3D.Reset();
+			}
+			else if (Scene3D->Scene != Dataset->Scene)
+			{
+				UE_LOG(LogFusionInspector, Log, TEXT("3D scene data belongs to \"%s\", not to \"%s\": not used"), *Scene3D->Scene, *Dataset->Scene);
 				Scene3D.Reset();
 			}
 		}

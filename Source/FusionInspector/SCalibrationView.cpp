@@ -331,9 +331,18 @@ FText SCalibrationView::GetStatusText() const
 {
 	if (!Calib->Updates.IsValidIndex(ShownUpdate))
 	{
-		return FText::FromString(FString::Printf(
-			TEXT("Cycle %d: no calibration result yet - the sliding window is still filling (first result at t = %.2f s)."),
-			Cycle.Get(), Calib->Updates.Num() > 0 ? Calib->Updates[0].Time : 0.0));
+		// First result after this cycle (the calibration may restart at a scene cut).
+		const double Now = Time.Get();
+		for (const FCalibUpdate& Next : Calib->Updates)
+		{
+			if (Next.Time > Now)
+			{
+				return FText::FromString(FString::Printf(
+					TEXT("Cycle %d: no calibration result yet - the sliding window is still filling (first result at t = %.2f s)."),
+					Cycle.Get(), Next.Time));
+			}
+		}
+		return FText::FromString(FString::Printf(TEXT("Cycle %d: no calibration result."), Cycle.Get()));
 	}
 	const FCalibUpdate& U = Calib->Updates[ShownUpdate];
 	return FText::FromString(FString::Printf(TEXT("Cycle %d shows update %d (result at t = %.2f s, %.0f ms old):  %s"),

@@ -14,6 +14,7 @@ Two data sets are included, so you can compare a classic object-level pipeline w
 |---|---|---|---|
 | **BEVFusion + radar** (default) | `Data/BEVFusion` | BEVFusion 3D objects (6 cameras + LiDAR, 2 Hz keyframes), plus radar Doppler as a velocity-only update | RDI radar · BEVFusion objects · CDI camera (reference only) |
 | **Classic** | `Data/Classic` | LiDAR clusters (object level) + radar RDI + YOLOv8n camera CDI from all 6 cameras | RDI radar · CDI camera |
+| **TruckScenes** | `Data/TruckScenes` | MAN TruckScenes, 2 minutes of highway and city: LiDAR clusters (6 LiDARs) + six 4D radars + YOLOv8n on 4 cameras | RDI radar · CDI camera |
 
 The CDI tab lists the YOLOv8n detections of **all 6 cameras** (front, front-left, front-right, back, back-left, back-right); the Sensor ID column names the camera. The camera panel of the video (top right) is a **360° surround view** of all 6 cameras: a cylindrical stitch in two rows of 180° (row 1: left → front → right; row 2: left → rear → right, a mirror view like a rear-view mirror, so the left side of the car is on the left in both rows and the rear images appear mirrored), with azimuth ticks and the camera names at their optical axes. The YOLOv8n CDI boxes of every camera are drawn on it, and the overlay highlights the CDI rows of any camera. The stitch assumes all cameras sit at one point, so very close objects can show a small seam where two cameras overlap.
 
@@ -64,7 +65,7 @@ If **Generate Visual Studio project files** (or the command line below) produces
    ```
    You can also use the editor: **Play → Standalone Game**.
 4. Choose the data set with `-FusionData=`:
-   - `-FusionData=BEVFusion` (the default) or `-FusionData=Classic` load a folder under `Data/`.
+   - `-FusionData=BEVFusion` (the default) or `-FusionData=Classic` load a folder under `Data/`. `-FusionData=TruckScenes` loads the 2-minute highway sequence.
    - `-FusionData="D:/my/run"` loads any folder that contains `inspector_data.json` and the video it names.
 
 The project has no level assets. It uses the engine's empty `/Engine/Maps/Entry` map, and the GameMode builds the whole UI in Slate. Video goes through the Media Framework (WmfMedia).
@@ -76,12 +77,73 @@ The project has no level assets. It uses the engine's empty `/Engine/Maps/Entry`
 | Space | Play / pause |
 | Left / Right (hold Shift for 10) | Step one 50 ms cycle |
 | Home / End | Go to the first / last cycle |
-| Click a box | Pause and select the object |
+| Click a box, or a row of the object list below the video (TruckScenes) | Pause and select the object |
 | Esc | Clear the selection |
 | V | Left pane: video → 3D view → video + 3D view (also the buttons left of the play controls) |
 | Detection window [cycles] | How many past cycles the detection tabs list (default 4 = 200 ms). The BEVFusion tab always looks back at least 10 cycles, because BEVFusion runs at 2 Hz |
 
-Overlay colours: the selected object is yellow, and each detection table uses its own colour (radar cyan, camera yellow, BEVFusion teal). The row you picked in a tab is drawn in white. The colours inside the video are explained by the legend burned into its top-right corner.
+Overlay colours: the selected object is yellow, and each detection table uses its own colour (radar cyan, camera yellow, BEVFusion teal). The row you picked in a tab is drawn in white. The colours inside the video are explained by the legend burned into the video.
+
+## TruckScenes: a 2-minute highway sequence
+
+nuScenes has no highway driving, so `Data/TruckScenes` joins six 20 s scenes of [MAN TruckScenes](https://www.man.eu/truckscenes) (v1.2-mini) into one 120 s run of 2,400 cycles. The tracker is reset at every scene cut; object IDs keep counting.
+
+| t [s] | Scene | Ego speed | Recall | Precision | Moving-object recall |
+|---|---|---|---|---|---|
+| 0–20 | Highway, overcast | 86 km/h | 0.82 | 0.88 | 0.84 |
+| 20–40 | Highway, evening | 91 km/h | 0.91 | 0.94 | 0.91 |
+| 40–60 | Highway, roadworks | 63 km/h | 0.95 | 0.83 | 0.94 |
+| 60–80 | Highway, rain, dense traffic | 25 km/h | 0.74 | 0.70 | 0.74 |
+| 80–100 | City, winter | 26 km/h | 0.44 | 0.80 | 0.78 |
+| 100–120 | City, bridge | 21 km/h | 0.45 | 0.86 | 0.51 |
+| | **All** | | **0.63** | **0.80** | **0.77** |
+
+Over all scenes the position error is 0.65 m (vehicles shorter than 6 m), the velocity error 0.47 m/s and the heading error 3.4° (moving objects); there are 113 ID switches. Conditions: vehicles and persons within 75 m with at least 5 LiDAR or radar points, from 1 s after each cut. A match is a centre distance below 2 m or, for vehicles, one centre inside the other box, because a truck and its trailer are two annotations but one tracked object. The rules were tuned on these same six scenes, so expect lower numbers on others, and do not compare them with the nuScenes table above. City recall is low because parked cars and standing persons are reported only after the camera confirms them.
+
+What differs from the nuScenes pipeline (`Tools/ts_*.py`):
+
+- LiDAR points are corrected for the ego motion point by point. Only the three LiDARs that fire within ±12 ms form the object clusters; the others are up to 50 ms apart and are used for display.
+- The ground estimate ignores the mirror image that a wet road reflects below its surface.
+- A static-occupancy map keeps guard rails and walls out of moving tracks, and a known vehicle claims its own points first, so a truck next to a guard rail does not merge with it.
+- New tracks take their start velocity from radar Doppler.
+- The RDI table holds only the strongest radar detection per fused object and scan. The six radars deliver about 4.9 million detections in 2 minutes.
+- The front cameras are 2.6 m apart, so the surround view shows the road ahead from the left one only. No camera covers about 1° at ±65°.
+
+The video shows the BEV on the left and the surround view, at about the native camera resolution, on the right. The fused objects are not painted into it: the inspector lists all of them in a scrollable table below the video (nearest first, drag the bar between the two to resize).
+
+There are two versions of the video:
+
+| File in `Data/TruckScenes` | Size | Use |
+|---|---|---|
+| `fusion_truckscenes_20fps_hq.mp4` | 2560 × 1040, about 370 MB | Played if the file exists. It exceeds GitHub's 100 MB limit, so `.gitignore` excludes it; `ts_render.py` creates it |
+| `fusion_truckscenes_20fps.mp4` | 1920 × 780, about 93 MB | In the repository, played otherwise |
+
+**Extrinsic calibration tab.** `Data/TruckScenes/Calibration` (186 updates, 95 MB) holds the online calibration of `LIDAR_LEFT` against `CAMERA_LEFT_FRONT`. These two sit 8 cm apart and measure 13 ms apart. Every scene starts with an injected mounting error of 1° on roll, pitch and yaw, followed by a 0.5° step on one axis after 10 s. The calibration restarts at every scene cut.
+
+| Scene | First correction after | Updates applied | Mean residual after it, roll / pitch / yaw |
+|---|---|---|---|
+| 1 Highway, overcast | 3.7 s | 10 of 31 | 0.03° / 0.15° / 0.31° (the step after 10 s is not found) |
+| 2 Highway, evening | never | 0 of 31 | stays at 1°: about 76 image lines, the guard rails are not visible |
+| 3 Highway, roadworks | 14.5 s | 1 of 31 | 0.20° / 0.20° / 0.06° |
+| 4 Highway, rain | 15.7 s | 8 of 31 | 0.42° / 0.22° / 0.01° |
+| 5 City, winter | 1.9 s | 16 of 31 | 0.12° / 0.12° / 0.22° |
+| 6 City, bridge | 3.7 s | 20 of 31 | 0.07° / 0.10° / 0.18° |
+
+The neighbour search used for nuScenes drifted away by several degrees here, because a highway offers mostly lines along the driving direction and the score then has several maxima. `Tools/ts_calib.py` therefore searches the whole ±2.7° range on up to 5 s of data, and applies a result only if there are enough image lines and vertical LiDAR line points and no second maximum above 93 % of the best one. Otherwise it keeps the old extrinsics. The thresholds were chosen on these same six scenes, so expect somewhat worse results on others. The search is rotation-only, and "residual" is relative to the extrinsics published with the data set.
+
+The 3D view uses `Data/TruckScenes/Scene3D`. Data licence: CC BY-NC-SA 4.0, credit MAN TruckScenes (MAN Truck & Bus, TUM).
+
+To rebuild it, set `TS_ROOT` to the folder with `v1.2-mini/`, `samples/` and `sweeps/`, then run:
+
+```
+python Tools/ts_prep.py points <cache>            # LiDAR and radar; needs gcc or "pip install python-lzf"
+python Tools/ts_prep.py yolo <cache>              # needs YOLO_ONNX=<yolov8n.onnx>
+python Tools/ts_fusion.py <cache> <out>           # tracker and metrics; needs scipy
+python Tools/ts_export.py <cache> <out> <export>  # inspector_data.json, Scene3D/, ts_frames.json.gz
+python Tools/ts_render.py <export>/ts_frames.json.gz <cache> <video>   # both versions of the video
+python Tools/ts_calib.py features <export>/ts_frames.json.gz <work>    # LiDAR line points
+python Tools/ts_calib.py run <export>/ts_frames.json.gz <work> Data/TruckScenes/Calibration   # needs scikit-learn and scipy
+```
 
 ## 3D view
 
@@ -103,7 +165,7 @@ Mouse: left drag = orbit, right or middle drag = pan, wheel = zoom, click = sele
 
 The detection tables are drawn from their ISO signal IDs: a table with A.2.15 + A.2.20 is drawn as boxes, one with vehicle-frame x/y columns as points, and one with A.4.17 range/azimuth + a camera Sensor ID (A.1.4) as rays. A new sensor table with the same signals appears in 3D without C++ changes.
 
-`Data/Scene3D` holds `scene3d.json` (sensor rig, ground truth per cycle) and `points_N.bin` (all 393 sweeps, voxel 0.15 m, range 70 m: 5.7 M points, about 32 MB zlib, split into files of at most 24 MB uncompressed). Both data sets share it. Use `-Scene3D=<folder or scene3d.json>` to load another one. Without it, the 3D view still shows the fused objects and the detections, but no LiDAR points, ground truth or rig.
+`Data/Scene3D` holds `scene3d.json` (sensor rig, ground truth per cycle) and `points_N.bin` (all 393 sweeps, voxel 0.15 m, range 70 m: 5.7 M points, about 32 MB zlib, split into files of at most 24 MB uncompressed). The two nuScenes data sets share it; a data set with its own `Scene3D` folder (TruckScenes) uses that one. Use `-Scene3D=<folder or scene3d.json>` to load another one. Without it, the 3D view still shows the fused objects and the detections, but no LiDAR points, ground truth or rig.
 
 ## Extrinsic calibration tab
 
@@ -126,7 +188,7 @@ Click a thumbnail to enlarge it. The table below lists the numbers of that updat
 
 The nuScenes extrinsics are correct, so `export_calib.py` injects a mounting error the way the book's online experiments do: 1° on roll, pitch and yaw from the start, then ±0.5° on a random axis every 4 s. A candidate replaces the current extrinsics only if it raises the window score by at least 5 %. Without this gate, the estimate random-walked on this scene (roll drifted by more than 10°). With it, the mean absolute residual over the scene is 0.43° roll, 0.75° pitch and 0.18° yaw. The search is rotation-only, so translation is not calibrated.
 
-The tab is the first on the left (key `calib` in `tab_order`). It reads `Data/Calibration/calib_data.json` and the `calib_NNNN.jpg` atlas images (one 2560 × 1080 image per update, 4 × 3 cells of 640 × 360). The same folder serves both data sets, because they share the scene and the 50 ms cycle time base. Use `-CalibData=<folder or calib_data.json>` to load another folder. If the folder is missing, the tab is hidden.
+The tab is the first on the left (key `calib` in `tab_order`). It reads `Data/Calibration/calib_data.json` and the `calib_NNNN.jpg` atlas images (one 2560 × 1080 image per update, 4 × 3 cells of 640 × 360). The same folder serves both nuScenes data sets, because they share the scene and the 50 ms cycle time base. A data set with its own `Calibration` folder (TruckScenes) uses that one. Use `-CalibData=<folder or calib_data.json>` to load another folder. If the folder is missing, the tab is hidden.
 
 ## Data format `FusionInspector/2`
 
@@ -134,6 +196,9 @@ The tab is the first on the left (key `calib` in `tab_order`). It reads `Data/Ca
 {
   "format": "FusionInspector/2", "scene": "...", "dataset": "...", "fusion": "...",
   "video": {"file": "x.mp4", "width": 1700, "height": 900, "fps": 20, "frames": 400},
+                                                              // width/height = pixel system of poly and vis; the file may have another resolution
+                                                              // optional "ui_object_list": true = list the fused objects below the video
+                                                              // if x_hq.mp4 exists next to x.mp4, it is played instead
   "tab_order": ["calib", "cdi", "rdi", "pmoi", "bev", "history"],  // tab buttons, left to right ("calib" = Extrinsic calibration)
   "pmoi_columns": [["A.2.2", "Object ID", ""], ...],          // [ISO signal ID, name, unit]
   "tables": [{

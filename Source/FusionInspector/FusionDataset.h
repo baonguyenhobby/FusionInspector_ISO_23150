@@ -65,6 +65,8 @@ public:
 	FString Scene, DatasetName, Fusion, VideoFile;
 	int32 VideoWidth = 1700, VideoHeight = 900, NumFrames = 0;
 	double Fps = 20.0;
+	/** The video does not contain the object list: show it as a table below the video ("ui_object_list" in the video block). */
+	bool bUiObjectList = false;
 
 	TArray<FIsoColumn> PmoiColumns;
 	TArray<FFusionFrame> Frames;

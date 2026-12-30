@@ -15,6 +15,7 @@ class AFusion3DScene;
 class UMediaPlayer;
 class UMediaTexture;
 class SIsoTable;
+class SObjectList;
 class SHorizontalBox;
 class SWidgetSwitcher;
 
@@ -103,6 +104,7 @@ private:
 	int32 LastRefreshedFrame = -1;
 
 	TSharedPtr<SIsoTable> PmoiTable, HistoryTable;
+	TSharedPtr<SObjectList> ObjectList;   // only if the data set asks for it (FFusionDataset::bUiObjectList)
 	TSharedPtr<SHorizontalBox> TabBar, LegendBox;
 	TSharedPtr<SWidgetSwitcher> Switcher;
 

@@ -1,6 +1,8 @@
 #include "SIsoTable.h"
 #include "Widgets/Views/STableRow.h"
 #include "Widgets/Layout/SScrollBox.h"
+#include "Widgets/Layout/SScrollBar.h"
+#include "Widgets/SBoxPanel.h"
 #include "Widgets/Layout/SBox.h"
 #include "Widgets/Text/STextBlock.h"
 #include "Styling/CoreStyle.h"
@@ -43,19 +45,33 @@ namespace
 void SIsoTable::Construct(const FArguments& InArgs)
 {
 	Header = SNew(SHeaderRow);
+	// Own vertical scroll bar outside the horizontal scroll box: always visible, also when the columns are wider than the panel.
+	const TSharedRef<SScrollBar> ScrollBar = SNew(SScrollBar)
+		.Orientation(Orient_Vertical)
+		.AlwaysShowScrollbar(true)
+		.Thickness(FVector2D(10.f, 10.f));
 	List = SNew(SListView<FIsoRowPtr>)
 		.ListItemsSource(&Rows)
 		.OnGenerateRow(this, &SIsoTable::OnGenerateRow)
 		.SelectionMode(ESelectionMode::Single)
-		.HeaderRow(Header);
+		.HeaderRow(Header)
+		.ExternalScrollbar(ScrollBar);
 
 	ChildSlot
 	[
-		SNew(SScrollBox)
-		.Orientation(Orient_Horizontal)
-		+ SScrollBox::Slot()
+		SNew(SHorizontalBox)
+		+ SHorizontalBox::Slot().FillWidth(1.f)
 		[
-			List.ToSharedRef()
+			SNew(SScrollBox)
+			.Orientation(Orient_Horizontal)
+			+ SScrollBox::Slot()
+			[
+				List.ToSharedRef()
+			]
+		]
+		+ SHorizontalBox::Slot().AutoWidth()
+		[
+			ScrollBar
 		]
 	];
 }

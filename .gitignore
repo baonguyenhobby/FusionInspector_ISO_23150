@@ -25,5 +25,8 @@ Content/Collections/
 __pycache__/
 *.pyc
 
+# High-quality videos (over GitHub's 100 MB limit; Tools/ts_render.py creates them)
+*_hq.mp4
+
 # Local scratch
 _to_delete/

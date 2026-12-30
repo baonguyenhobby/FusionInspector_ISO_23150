@@ -154,6 +154,7 @@ bool FFusionDataset::Load(const FString& JsonPath, FString& OutError)
 	VideoHeight = Video->GetIntegerField(TEXT("height"));
 	Fps = Video->GetNumberField(TEXT("fps"));
 	NumFrames = Video->GetIntegerField(TEXT("frames"));
+	Video->TryGetBoolField(TEXT("ui_object_list"), bUiObjectList);
 
 	ReadColumns(Root->GetArrayField(TEXT("pmoi_columns")), PmoiColumns);
 	const TArray<TSharedPtr<FJsonValue>>* Order = nullptr;
