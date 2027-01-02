@@ -13,6 +13,7 @@ class FCalibDataset;
 class SCalibrationView;
 class AFusion3DScene;
 class UMediaPlayer;
+class UMediaSource;
 class UMediaTexture;
 class SIsoTable;
 class SObjectList;
@@ -24,7 +25,7 @@ class SWidgetSwitcher;
  * PMOI (fused object signals) | Track history | one tab per detection table of the dataset
  * (classic: RDI radar + CDI camera; BEVFusion: RDI radar + BEVFusion objects)
  * | Extrinsic calibration (online LiDAR-camera calibration per cycle, book Fig. 3.2) if its data is present.
- * Keys: Space play/pause, Left/Right one cycle, Home/End, Esc clears the selection.
+ * Keys: Space play/pause, Left/Right one cycle, Home/End, Esc clears the selection, V left pane.
  */
 class SFusionInspector : public SCompoundWidget
 {
@@ -33,6 +34,8 @@ public:
 	SLATE_ARGUMENT(TSharedPtr<FFusionDataset>, Dataset)
 	SLATE_ARGUMENT(UMediaPlayer*, MediaPlayer)
 	SLATE_ARGUMENT(UMediaTexture*, MediaTexture)
+	/** The video file, to open it again after the player has run to its end. */
+	SLATE_ARGUMENT(TWeakObjectPtr<UMediaSource>, MediaSource)
 	/** Receives every decoded video sample: its time stamp tells which frame is really on screen. */
 	SLATE_ARGUMENT(FFusionSampleQueuePtr, SampleQueue)
 	/** Optional: online extrinsic calibration data (adds the "Extrinsic calibration" tab). */
@@ -54,6 +57,7 @@ private:
 	// Playback
 	bool IsPlaying() const;
 	void TogglePlay();
+	void StartPlay();
 	void Pause();
 	void SeekToFrame(int32 NewFrame);
 	void IssueSeek(int32 Frame, bool bRetry = false);
@@ -101,6 +105,10 @@ private:
 	bool bWantPlay = false;        // user intent (button label, overlay, picking); the decoder is forced to follow it
 	double PlayStartTime = 0.0;
 	bool bOpened = false;
+	TWeakObjectPtr<UMediaSource> MediaSource;
+	int32 EndFrame = 0;            // last frame of the recording: playback pauses here
+	bool bPlayAfterSeek = false;   // replay: play as soon as the first frame is shown
+	bool bDecoderEnded = false;    // the decoder ran to the end of the file and stopped
 	int32 LastRefreshedFrame = -1;
 
 	TSharedPtr<SIsoTable> PmoiTable, HistoryTable;

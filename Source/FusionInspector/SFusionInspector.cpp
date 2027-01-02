@@ -8,6 +8,8 @@
 #include "SFusion3DView.h"
 #include "Fusion3DScene.h"
 #include "MediaPlayer.h"
+#include "MediaSource.h"
+#include "FusionInspector.h"
 #include "MediaTexture.h"
 #include "IMediaTextureSample.h"
 #include "Framework/Application/SlateApplication.h"
@@ -61,6 +63,7 @@ void SFusionInspector::Construct(const FArguments& InArgs)
 {
 	Data = InArgs._Dataset;
 	Player = InArgs._MediaPlayer;
+	MediaSource = InArgs._MediaSource;
 	SampleQueue = InArgs._SampleQueue;
 	Calib = InArgs._Calibration;
 	Scene3D = InArgs._Scene3D;
@@ -82,6 +85,7 @@ void SFusionInspector::Construct(const FArguments& InArgs)
 			{ TEXT("Annex A signal ID"), TEXT("Signal name and unit"), TEXT("Value of the chosen detection") }, { 90.f, 300.f, 170.f });
 	}
 
+	EndFrame = FMath::Max(0, Data->Frames.Num() - 1);
 	const float MaxFrame = (float)FMath::Max(1, Data->Frames.Num() - 1);
 
 	// Left pane: rendered BEV video, 3D view, or both (video on top)
@@ -111,8 +115,6 @@ void SFusionInspector::Construct(const FArguments& InArgs)
 				.Scene(Scene3D)
 				.Frame_Lambda([this]() { return CurrentFrame; })
 				.SelectedId_Lambda([this]() { return SelectedId; })
-				.WindowCycles_Lambda([this]() { return WindowCycles; })
-				.ChosenRows_Lambda([this]() { return GetChosenRows(); })
 				.OnObjectPicked(this, &SFusionInspector::OnObjectPicked3D)
 			]
 		];
@@ -403,11 +405,17 @@ void SFusionInspector::TogglePlay()
 	{
 		return;                         // let the pending seek land first
 	}
-	if (CurrentFrame >= Data->Frames.Num() - 1)
+	if (CurrentFrame >= EndFrame)
 	{
-		SeekToFrame(0);
+		SeekToFrame(0);                 // replay: FinishSeek() starts playing when the first frame is shown
+		bPlayAfterSeek = true;
 		return;
 	}
+	StartPlay();
+}
+
+void SFusionInspector::StartPlay()
+{
 	PendingClick.Reset();
 	bSeekInFlight = false;
 	SettleTicks = 0;
@@ -420,6 +428,7 @@ void SFusionInspector::SeekToFrame(int32 NewFrame)
 {
 	if (!Player.IsValid()) return;
 	if (bWantPlay) { bWantPlay = false; Player->Pause(); }
+	bPlayAfterSeek = false;
 	RequestedFrame = Data->ClampFrame(NewFrame);
 	if (!bSeekInFlight && SettleTicks == 0)
 	{
@@ -442,6 +451,15 @@ void SFusionInspector::IssueSeek(int32 Frame, bool bRetry)
 		bUserMovedDuringSeek = false;
 	}
 	PendingSamples.Reset();             // the player flushes its sinks on seek
+	if (bDecoderEnded && MediaSource.IsValid())
+	{
+		// WMF stops and rewinds at the end of the file, and seeks are not reliable after that: open the file again.
+		// Tick() issues the seek as soon as the player is ready.
+		bDecoderEnded = false;
+		DisplayedFrame = -1;
+		if (Player->OpenSource(MediaSource.Get())) { bOpened = false; return; }
+		UE_LOG(LogFusionInspector, Warning, TEXT("Cannot open the video again"));
+	}
 	// Middle of the frame: the clock then selects exactly this frame's sample.
 	Player->Seek(FTimespan::FromSeconds((Frame + 0.5) / Data->Fps));
 }
@@ -468,6 +486,11 @@ void SFusionInspector::FinishSeek()
 		PendingClick.Reset();
 		SelectObject(Data->PickObject(CurrentFrame, Px));
 	}
+	if (bPlayAfterSeek)
+	{
+		bPlayAfterSeek = false;
+		if (CurrentFrame < EndFrame) { StartPlay(); }
+	}
 }
 
 void SFusionInspector::Tick(const FGeometry& AllottedGeometry, const double InCurrentTime, const float InDeltaTime)
@@ -480,7 +503,7 @@ void SFusionInspector::Tick(const FGeometry& AllottedGeometry, const double InCu
 	if (!bOpened && Player->IsReady())
 	{
 		bOpened = true;
-		SeekToFrame(0);                 // show the first frame while paused
+		IssueSeek(RequestedFrame, SeekRetries > 0);      // first frame while paused, or the target after the file was opened again
 	}
 
 	// The decoder must follow the user's intent: WMF starts playing when the first seek is issued on a
@@ -494,13 +517,23 @@ void SFusionInspector::Tick(const FGeometry& AllottedGeometry, const double InCu
 	{
 		bWantPlay = false;
 		RequestedFrame = CurrentFrame;
+		if (!Player->IsPaused())
+		{
+			bDecoderEnded = true;
+			if (CurrentFrame >= EndFrame - 20) { EndFrame = CurrentFrame; }   // the video may be a little shorter than the data
+			SeekToFrame(CurrentFrame);  // keep the last picture instead of the rewound one
+		}
 	}
 
 	if (bWantPlay && !bScrubbing)
 	{
 		CurrentFrame = RequestedFrame = (DisplayedFrame >= 0 ? DisplayedFrame : FrameFromPlayerTime());
+		if (CurrentFrame >= EndFrame - 1)
+		{
+			SeekToFrame(EndFrame);      // pause on the last frame before the decoder reaches the end of the file and stops
+		}
 	}
-	else if (bSeekInFlight)
+	else if (bSeekInFlight && bOpened)
 	{
 		const double Age = FPlatformTime::Seconds() - SeekIssuedTime;
 		if (DisplayedFrame == InFlightFrame && Age > 0.03)
@@ -514,6 +547,7 @@ void SFusionInspector::Tick(const FGeometry& AllottedGeometry, const double InCu
 			{
 				// The target picture has not shown up: ask once more.
 				++SeekRetries;
+				if (CurrentFrame >= EndFrame) { bDecoderEnded = true; }       // stuck at the end: open the file again
 				IssueSeek(InFlightFrame, true);
 			}
 			else

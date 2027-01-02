@@ -1,11 +1,15 @@
 #include "SFusion3DView.h"
 #include "Fusion3DScene.h"
-#include "Engine/TextureRenderTarget2D.h"
+#include "Engine/Texture2D.h"
+#include "Framework/Application/SlateApplication.h"
+#include "Rendering/SlateRenderer.h"
+#include "Rendering/RenderingCommon.h"
 #include "Rendering/DrawElements.h"
 #include "Styling/CoreStyle.h"
 #include "Widgets/SBoxPanel.h"
 #include "Widgets/Input/SButton.h"
 #include "Widgets/Input/SCheckBox.h"
+#include "Widgets/Input/SSpinBox.h"
 #include "Widgets/Text/STextBlock.h"
 #include "Widgets/Layout/SBox.h"
 
@@ -25,10 +29,21 @@ void SFusion3DViewport::Construct(const FArguments& InArgs)
 	State = InArgs._State;
 	Frame = InArgs._Frame;
 	SelectedId = InArgs._SelectedId;
-	WindowCycles = InArgs._WindowCycles;
-	ChosenRows = InArgs._ChosenRows;
 	OnObjectPicked = InArgs._OnObjectPicked;
-	Brush.DrawAs = ESlateBrushDrawType::NoDrawType;
+	SetClipping(EWidgetClipping::ClipToBounds);          // the picture contains shapes that reach beyond the widget
+
+	UTexture2D* Texture = UTexture2D::CreateTransient(4, 4, PF_B8G8R8A8);
+	if (Texture && Texture->PlatformData && Texture->PlatformData->Mips.Num() > 0)
+	{
+		FTexture2DMipMap& Mip = Texture->PlatformData->Mips[0];
+		void* Dest = Mip.BulkData.Lock(LOCK_READ_WRITE);
+		FMemory::Memset(Dest, 0xFF, 4 * 4 * 4);
+		Mip.BulkData.Unlock();
+		Texture->UpdateResource();
+		WhiteTexture.Reset(Texture);
+		WhiteBrush.SetResourceObject(Texture);
+		WhiteBrush.ImageSize = FVector2D(4.f, 4.f);
+	}
 }
 
 void SFusion3DViewport::Tick(const FGeometry& AllottedGeometry, const double InCurrentTime, const float InDeltaTime)
@@ -37,13 +52,12 @@ void SFusion3DViewport::Tick(const FGeometry& AllottedGeometry, const double InC
 	AFusion3DScene* S = Scene.Get();
 	if (!S || !State.IsValid()) return;
 
-	// Redraw the scene only when something it shows changed.
-	const int32 F = Frame.Get(), Sel = SelectedId.Get(), W = WindowCycles.Get();
-	const TArray<int32> Rows = ChosenRows.Get();
-	if (!bBuilt || F != BuiltFrame || Sel != BuiltSelected || W != BuiltWindow || Rows != BuiltRows || !(State->Options == BuiltOptions))
+	// Prepare the cycle only when something changed.
+	const int32 F = Frame.Get(), Sel = SelectedId.Get();
+	if (!bBuilt || F != BuiltFrame || Sel != BuiltSelected || !(State->Options == BuiltOptions))
 	{
-		S->Rebuild(F, Sel, W, Rows, State->Options);
-		BuiltFrame = F; BuiltSelected = Sel; BuiltWindow = W; BuiltRows = Rows; BuiltOptions = State->Options; bBuilt = true;
+		S->Rebuild(F, Sel, State->Options);
+		BuiltFrame = F; BuiltSelected = Sel; BuiltOptions = State->Options; bBuilt = true;
 	}
 	FVector Center;
 	if (State->bFollow && Sel >= 0 && S->GetObjectCenter(Sel, Center))
@@ -53,11 +67,7 @@ void SFusion3DViewport::Tick(const FGeometry& AllottedGeometry, const double InC
 
 	S->SetView(State->Target, State->Yaw, State->Pitch, State->Distance, State->Fov);
 	const FVector2D Px = AllottedGeometry.GetLocalSize() * AllottedGeometry.Scale;
-	S->Capture(FIntPoint(FMath::RoundToInt(Px.X), FMath::RoundToInt(Px.Y)));   // only while this widget is visible (ticked)
-
-	Brush.SetResourceObject(S->GetRenderTarget());
-	Brush.ImageSize = AllottedGeometry.GetLocalSize();
-	Brush.DrawAs = S->GetRenderTarget() ? ESlateBrushDrawType::Image : ESlateBrushDrawType::NoDrawType;
+	S->SetAspect(Px.X / FMath::Max(Px.Y, 1.f));
 }
 
 int32 SFusion3DViewport::OnPaint(const FPaintArgs& Args, const FGeometry& AllottedGeometry, const FSlateRect& MyCullingRect,
@@ -68,43 +78,108 @@ int32 SFusion3DViewport::OnPaint(const FPaintArgs& Args, const FGeometry& Allott
 	FSlateDrawElement::MakeBox(OutDrawElements, LayerId, AllottedGeometry.ToPaintGeometry(), White, ESlateDrawEffect::None, FLinearColor(0.012f, 0.014f, 0.018f));
 
 	const AFusion3DScene* S = Scene.Get();
-	if (!S)
+	if (!S || !State.IsValid())
 	{
 		FSlateDrawElement::MakeText(OutDrawElements, LayerId + 1, AllottedGeometry.ToPaintGeometry(FVector2D(12.f, 12.f), FVector2D(600.f, 20.f)),
 			FString(TEXT("3D scene not available")), V3Font(11, "Bold"), ESlateDrawEffect::None, V3Dim);
 		return LayerId + 1;
 	}
-	if (Brush.DrawAs != ESlateBrushDrawType::NoDrawType)
+	++LayerId;
+	const FDriveFrame& Content = S->GetDriveFrame();
+	const bool bNight = State->Options.bNight;
+
+	// Orbit camera (UE, cm, left-handed) -> ISO 8855 (m, y to the left)
+	const FVector Pos = State->Target - FRotator(State->Pitch, State->Yaw, 0.f).Vector() * State->Distance;
+	FDriveCamera Camera;
+	Camera.Pos = FVector(Pos.X, -Pos.Y, Pos.Z) * 0.01f;
+	Camera.Yaw = -FMath::DegreesToRadians(State->Yaw);
+	Camera.Pitch = FMath::DegreesToRadians(State->Pitch);
+	Camera.FovH = FMath::DegreesToRadians(State->Fov);
+	Camera.Size = Size;
+	TArray<FDriveBatch> Picture;
+	BuildDrivePicture(Content, Camera, bNight, Picture);
+
+	const FSlateResourceHandle Handle = WhiteTexture.IsValid() ? FSlateApplication::Get().GetRenderer()->GetResourceHandle(WhiteBrush) : FSlateResourceHandle();
+	if (Handle.IsValid())
 	{
-		// Scene captures do not write a meaningful alpha: draw the colour only.
-		FSlateDrawElement::MakeBox(OutDrawElements, LayerId + 1, AllottedGeometry.ToPaintGeometry(), &Brush, ESlateDrawEffect::IgnoreTextureAlpha, FLinearColor::White);
+		const FSlateRenderTransform Transform = AllottedGeometry.ToPaintGeometry().GetAccumulatedRenderTransform();
+		TArray<FSlateVertex> Vertices;
+		TArray<SlateIndex> Indices;
+		const auto Flush = [&]()
+		{
+			if (Indices.Num() > 0)
+			{
+				FSlateDrawElement::MakeCustomVerts(OutDrawElements, LayerId, Handle, Vertices, Indices, nullptr, 0, 0);
+				++LayerId;
+			}
+			Vertices.Reset();
+			Indices.Reset();
+		};
+		for (const FDriveBatch& B : Picture)
+		{
+			if (Vertices.Num() + B.V.Num() > 60000) { Flush(); }      // the triangles of one element are painted in order
+			const int32 Base = Vertices.Num();
+			for (const FDriveVertex& V : B.V)
+			{
+				// Slate vertex colours are linear
+				FColor Color = FLinearColor(FColor((uint8)FMath::RoundToInt(V.C.R * 255.f), (uint8)FMath::RoundToInt(V.C.G * 255.f), (uint8)FMath::RoundToInt(V.C.B * 255.f))).ToFColor(false);
+				Color.A = (uint8)FMath::RoundToInt(FMath::Clamp(V.C.A, 0.f, 1.f) * 255.f);
+				Vertices.Add(FSlateVertex::Make<ESlateVertexRounding::Disabled>(Transform, V.P, FVector2D(0.5f, 0.5f), Color));
+			}
+			for (const int32 i : B.I) { Indices.Add((SlateIndex)(Base + i)); }
+		}
+		Flush();
 	}
 
-	// Labels at projected 3D points
-	const int32 TextLayer = LayerId + 2;
+	const FLinearColor Ink = bNight ? FLinearColor(0.85f, 0.86f, 0.88f) : FLinearColor(0.05f, 0.055f, 0.065f);
+	const FLinearColor InkDim = bNight ? FLinearColor(0.35f, 0.36f, 0.38f) : FLinearColor(0.20f, 0.21f, 0.23f);
+	const auto Write = [&](const FString& Text, const FVector2D& At, int32 FontSize, bool bBold, const FLinearColor& Color)
+	{
+		FSlateDrawElement::MakeText(OutDrawElements, LayerId, AllottedGeometry.ToPaintGeometry(At, FVector2D(Size.X, 60.f)), Text,
+			V3Font(FontSize, bBold ? "Bold" : "Regular"), ESlateDrawEffect::None, Color);
+	};
 	for (const FScene3DLabel& L : S->GetLabels())
 	{
-		if (L.Text.IsEmpty()) continue;
 		FVector2D UV;
-		if (!S->Project(L.World, UV)) continue;
-		const FVector2D P = UV * Size;
-		if (P.X < -50.f || P.Y < -20.f || P.X > Size.X || P.Y > Size.Y) continue;
-		const bool bObject = L.ObjectId >= 0;
-		FSlateDrawElement::MakeText(OutDrawElements, TextLayer, AllottedGeometry.ToPaintGeometry(P + FVector2D(3.f, -16.f), FVector2D(220.f, 18.f)),
-			L.Text, V3Font(bObject ? 9 : 8, bObject ? "Bold" : "Regular"), ESlateDrawEffect::None, L.Color);
+		if (L.Text.IsEmpty() || !S->Project(L.World, UV)) continue;
+		Write(L.Text, UV * Size + FVector2D(-40.f, -18.f), 11, true, bNight ? FLinearColor(0.30f, 0.55f, 1.f) : L.Color);
 	}
-
-	// HUD
-	const int32 HudLayer = LayerId + 3;
-	FSlateDrawElement::MakeText(OutDrawElements, HudLayer, AllottedGeometry.ToPaintGeometry(FVector2D(10.f, 8.f), FVector2D(Size.X - 20.f, 18.f)),
-		S->GetInfoText(), V3Font(10, "Bold"), ESlateDrawEffect::None, FLinearColor(0.9f, 0.9f, 0.92f));
-	FSlateDrawElement::MakeText(OutDrawElements, HudLayer, AllottedGeometry.ToPaintGeometry(FVector2D(10.f, 28.f), FVector2D(Size.X - 20.f, 16.f)),
-		FString(TEXT("Radar Doppler (over ground):  blue = approaching   red = receding   grey = static     white = linked to the selected object     green = nuScenes ground truth")),
-		V3Font(8), ESlateDrawEffect::None, V3Dim);
-	FSlateDrawElement::MakeText(OutDrawElements, HudLayer, AllottedGeometry.ToPaintGeometry(FVector2D(10.f, Size.Y - 22.f), FVector2D(Size.X - 20.f, 16.f)),
-		FString(TEXT("Left drag: orbit   Right / middle drag: pan   Wheel: zoom   Click: select object   Double-click: orbit around it")),
-		V3Font(8), ESlateDrawEffect::None, V3Dim);
-	return HudLayer;
+	// Gap to the next vehicle on the path, on a plate above it
+	if (Content.Objects.IsValidIndex(Content.Lead))
+	{
+		const FDriveObject& Lead = Content.Objects[Content.Lead];
+		FVector2D UV;
+		if (S->Project(AFusion3DScene::ToUE(FVector(Lead.Pos.X, Lead.Pos.Y, Lead.H + 0.4f)), UV))
+		{
+			const FVector2D Plate(64.f, 24.f);
+			const FVector2D At = UV * Size + FVector2D(-0.5f * Plate.X, Lead.bSelected ? -46.f : -28.f);
+			FSlateDrawElement::MakeBox(OutDrawElements, LayerId, AllottedGeometry.ToPaintGeometry(At, Plate), White,
+				ESlateDrawEffect::None, Content.bGapTooSmall ? FLinearColor(1.f, 0.60f, 0.f) : FLinearColor(0.008f, 0.009f, 0.011f));
+			++LayerId;
+			const FString Gap = FString::Printf(TEXT("%.0f m"), Content.LeadGap);
+			Write(Gap, At + FVector2D(0.5f * (Plate.X - 9.5f * Gap.Len()), 2.f), 12, true, Content.bGapTooSmall ? FLinearColor(0.01f, 0.01f, 0.01f) : FLinearColor::White);
+		}
+	}
+	// Lane departure: text on the orange field of BuildDrivePicture()
+	if (Content.Departure != 0.f)
+	{
+		const float Wide = DriveAlertWidth * Size.X;
+		const float Left = Content.Departure > 0.f ? 0.f : Size.X - Wide;
+		const FString Line1 = Content.Departure > 0.f ? TEXT("Left lane") : TEXT("Right lane"), Line2 = TEXT("departure");
+		Write(Line1, FVector2D(Left + 0.5f * (Wide - 9.f * Line1.Len()), 0.46f * Size.Y), 13, true, FLinearColor::White);
+		Write(Line2, FVector2D(Left + 0.5f * (Wide - 9.f * Line2.Len()), 0.46f * Size.Y + 21.f), 13, true, FLinearColor::White);
+	}
+	if (Content.SpeedKmh >= 0.f)
+	{
+		const float SpeedX = (1.f - DriveAlertWidth) * Size.X - 110.f;      // left of the lane-departure field
+		Write(FString::Printf(TEXT("%.0f"), Content.SpeedKmh), FVector2D(SpeedX, 8.f), 34, true, Ink);
+		Write(TEXT("km/h"), FVector2D(SpeedX + 4.f, 62.f), 11, false, InkDim);
+	}
+	Write(S->GetInfoText(), FVector2D(10.f, 8.f), 10, true, InkDim);
+	Write(Content.Strips.Num() > 0
+		? TEXT("Lane markings: mapped from LiDAR reflectivity (whole recording)   Path: driven in the next 5 s, yellow = gap to the dark vehicle too small")
+		: TEXT("No lane markings or driven path in this data set"), FVector2D(10.f, Size.Y - 20.f), 8, false, InkDim);
+	return LayerId;
 }
 
 int32 SFusion3DViewport::PickAt(const FGeometry& Geometry, const FVector2D& LocalPos) const
@@ -149,7 +224,7 @@ FReply SFusion3DViewport::OnMouseMove(const FGeometry& MyGeometry, const FPointe
 	if (DragButton == EKeys::LeftMouseButton)
 	{
 		State->Yaw += D.X * 0.3f;
-		State->Pitch = FMath::Clamp(State->Pitch - D.Y * 0.3f, -89.5f, 15.f);
+		State->Pitch = FMath::Clamp(State->Pitch - D.Y * 0.3f, -89.5f, -3.f);
 	}
 	else
 	{
@@ -202,19 +277,6 @@ FCursorReply SFusion3DViewport::OnCursorQuery(const FGeometry& MyGeometry, const
 
 // ================================================================ panel with toolbar
 
-TSharedRef<SWidget> SFusion3DView::MakeToggle(const FText& Label, const FText& Tip, bool FScene3DOptions::* Member)
-{
-	TSharedPtr<FFusion3DViewState> S = State;
-	return SNew(SCheckBox)
-		.IsFocusable(false)
-		.ToolTipText(Tip)
-		.IsChecked_Lambda([S, Member]() { return S->Options.*Member ? ECheckBoxState::Checked : ECheckBoxState::Unchecked; })
-		.OnCheckStateChanged_Lambda([S, Member](ECheckBoxState NewState) { S->Options.*Member = NewState == ECheckBoxState::Checked; })
-		[
-			SNew(STextBlock).Font(V3Font(9)).Text(Label)
-		];
-}
-
 void SFusion3DView::Construct(const FArguments& InArgs)
 {
 	Scene = InArgs._Scene;
@@ -237,13 +299,31 @@ void SFusion3DView::Construct(const FArguments& InArgs)
 		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, 3.f)
 		[
 			SNew(SHorizontalBox)
+			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(4.f, 0.f, 10.f, 0.f)
+			[
+				SNew(SHorizontalBox)
+				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0.f, 0.f, 4.f, 0.f)
+				[
+					SNew(STextBlock).Font(V3Font(9)).Text(LOCTEXT("Gap", "Min. gap [s]"))
+					.ToolTipText(LOCTEXT("GapTip", "The path turns yellow if the gap to the next vehicle on it is smaller than 2 m + this time at the current speed"))
+				]
+				+ SHorizontalBox::Slot().AutoWidth()
+				[
+					SNew(SBox).WidthOverride(60.f)
+					[
+						SNew(SSpinBox<float>).MinValue(0.5f).MaxValue(4.f).Delta(0.1f)
+						.Value_Lambda([S]() { return S->Options.GapTime; })
+						.OnValueChanged_Lambda([S](float V) { S->Options.GapTime = V; })
+					]
+				]
+			]
 			+ SHorizontalBox::Slot().AutoWidth().Padding(2.f, 0.f)
 			[ Button(LOCTEXT("Chase", "Chase"), LOCTEXT("ChaseTip", "View from behind and above the ego vehicle"), [S]() { S->Chase(); S->bFollow = false; }) ]
 			+ SHorizontalBox::Slot().AutoWidth().Padding(2.f, 0.f)
 			[ Button(LOCTEXT("Top", "Top"), LOCTEXT("TopTip", "Bird's-eye view, forward = up (like the BEV video)"), [S]() { S->Top(); S->bFollow = false; }) ]
 			+ SHorizontalBox::Slot().AutoWidth().Padding(2.f, 0.f)
 			[
-				Button(LOCTEXT("Cam", "CAM_FRONT"), LOCTEXT("CamTip", "Look through the front camera (same field of view)"), [S, WeakScene]()
+				Button(LOCTEXT("Cam", "Front camera"), LOCTEXT("CamTip", "View from the position of the front camera"), [S, WeakScene]()
 				{
 					FVector Pos; float Yaw = 0.f;
 					if (WeakScene.IsValid() && WeakScene->GetCameraView(0, Pos, Yaw))
@@ -256,23 +336,19 @@ void SFusion3DView::Construct(const FArguments& InArgs)
 			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(8.f, 0.f, 10.f, 0.f)
 			[
 				SNew(SCheckBox).IsFocusable(false)
-				.ToolTipText(LOCTEXT("FollowTip", "Keep the selected object at the centre of the orbit"))
+				.ToolTipText(LOCTEXT("FollowTip", "Keep the selected object in the centre; switching off returns to the chase view"))
 				.IsChecked_Lambda([S]() { return S->bFollow ? ECheckBoxState::Checked : ECheckBoxState::Unchecked; })
-				.OnCheckStateChanged_Lambda([S](ECheckBoxState NewState) { S->bFollow = NewState == ECheckBoxState::Checked; if (!S->bFollow) { S->Fov = 70.f; } })
+				.OnCheckStateChanged_Lambda([S](ECheckBoxState NewState) { S->bFollow = NewState == ECheckBoxState::Checked; if (!S->bFollow) { S->Chase(); } })
 				[ SNew(STextBlock).Font(V3Font(9)).Text(LOCTEXT("Follow", "Follow selected")) ]
 			]
 			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(4.f, 0.f)
-			[ MakeToggle(LOCTEXT("Lidar", "LiDAR"), LOCTEXT("LidarTip", "LIDAR_TOP sweep of the cycle (voxel-downsampled)"), &FScene3DOptions::bLidar) ]
-			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(4.f, 0.f)
-			[ MakeToggle(LOCTEXT("Intensity", "Intensity"), LOCTEXT("IntensityTip", "Colour LiDAR points by intensity instead of height"), &FScene3DOptions::bLidarIntensity) ]
-			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(4.f, 0.f)
-			[ MakeToggle(LOCTEXT("Det", "Detections"), LOCTEXT("DetTip", "Rows of the detection tables in the detection window (radar, BEVFusion, camera)"), &FScene3DOptions::bDetections) ]
-			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(4.f, 0.f)
-			[ MakeToggle(LOCTEXT("Gt", "Ground truth"), LOCTEXT("GtTip", "nuScenes annotations, interpolated between the 2 Hz keyframes"), &FScene3DOptions::bGroundTruth) ]
-			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(4.f, 0.f)
-			[ MakeToggle(LOCTEXT("Frustum", "Frustums"), LOCTEXT("FrustumTip", "Fields of view of the 6 cameras (6 m deep)"), &FScene3DOptions::bFrustums) ]
-			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(4.f, 0.f)
-			[ MakeToggle(LOCTEXT("Labels", "Labels"), LOCTEXT("LabelsTip", "Object IDs, ranges, camera names"), &FScene3DOptions::bLabels) ]
+			[
+				SNew(SCheckBox).IsFocusable(false)
+				.ToolTipText(LOCTEXT("NightTip", "Dark colours"))
+				.IsChecked_Lambda([S]() { return S->Options.bNight ? ECheckBoxState::Checked : ECheckBoxState::Unchecked; })
+				.OnCheckStateChanged_Lambda([S](ECheckBoxState NewState) { S->Options.bNight = NewState == ECheckBoxState::Checked; })
+				[ SNew(STextBlock).Font(V3Font(9)).Text(LOCTEXT("Night", "Night colours")) ]
+			]
 		]
 		+ SVerticalBox::Slot().FillHeight(1.f)
 		[
@@ -281,8 +357,6 @@ void SFusion3DView::Construct(const FArguments& InArgs)
 			.State(State)
 			.Frame(InArgs._Frame)
 			.SelectedId(InArgs._SelectedId)
-			.WindowCycles(InArgs._WindowCycles)
-			.ChosenRows(InArgs._ChosenRows)
 			.OnObjectPicked(InArgs._OnObjectPicked)
 		]
 	];

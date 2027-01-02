@@ -4,6 +4,8 @@
 #include "Widgets/SLeafWidget.h"
 #include "Styling/SlateBrush.h"
 #include "UObject/WeakObjectPtrTemplates.h"
+#include "UObject/StrongObjectPtr.h"
+#include "Engine/Texture2D.h"
 #include "Fusion3DScene.h"
 
 class FFusionDataset;
@@ -13,15 +15,15 @@ DECLARE_DELEGATE_OneParam(FOnObjectPicked3D, int32 /*ObjectId, -1 = none*/);
 /** Orbit camera and draw options of the 3D view, shared by its toolbar and its viewport. */
 struct FFusion3DViewState
 {
-	FVector Target = FVector(1500.f, 0.f, 0.f);   // UE cm
-	float Yaw = 0.f, Pitch = -20.f, Distance = 3500.f, Fov = 70.f;
+	FVector Target = FVector(2600.f, 0.f, 0.f);   // UE cm
+	float Yaw = 0.f, Pitch = -17.f, Distance = 7200.f, Fov = 42.f;
 	bool bFollow = false;                          // keep the selected object at the orbit centre
 	FScene3DOptions Options;
-	void Chase()  { Target = FVector(1500.f, 0.f, 0.f); Yaw = 0.f; Pitch = -20.f; Distance = 3500.f; Fov = 70.f; }
+	void Chase()  { Target = FVector(2600.f, 0.f, 0.f); Yaw = 0.f; Pitch = -17.f; Distance = 7200.f; Fov = 42.f; }
 	void Top()    { Target = FVector(1000.f, 0.f, 0.f); Yaw = 0.f; Pitch = -89.5f; Distance = 9500.f; Fov = 70.f; }
 };
 
-/** The viewport: shows the scene capture, labels and HUD; mouse = orbit / pan / zoom / pick. */
+/** The viewport: paints the picture, labels and HUD; mouse = orbit / pan / zoom / pick. */
 class SFusion3DViewport : public SLeafWidget
 {
 public:
@@ -30,8 +32,6 @@ public:
 	SLATE_ARGUMENT(TSharedPtr<FFusion3DViewState>, State)
 	SLATE_ATTRIBUTE(int32, Frame)
 	SLATE_ATTRIBUTE(int32, SelectedId)
-	SLATE_ATTRIBUTE(int32, WindowCycles)
-	SLATE_ATTRIBUTE(TArray<int32>, ChosenRows)
 	SLATE_EVENT(FOnObjectPicked3D, OnObjectPicked)
 	SLATE_END_ARGS()
 
@@ -53,14 +53,13 @@ private:
 
 	TWeakObjectPtr<AFusion3DScene> Scene;
 	TSharedPtr<FFusion3DViewState> State;
-	TAttribute<int32> Frame, SelectedId, WindowCycles;
-	TAttribute<TArray<int32>> ChosenRows;
+	TAttribute<int32> Frame, SelectedId;
 	FOnObjectPicked3D OnObjectPicked;
 
-	FSlateBrush Brush;
+	FSlateBrush WhiteBrush;                         // plain white texture for the triangles of BuildDrivePicture()
+	TStrongObjectPtr<UTexture2D> WhiteTexture;
 	// change detection for Rebuild
-	int32 BuiltFrame = -1, BuiltSelected = -2, BuiltWindow = -1;
-	TArray<int32> BuiltRows;
+	int32 BuiltFrame = -1, BuiltSelected = -2;
 	FScene3DOptions BuiltOptions;
 	bool bBuilt = false;
 	// mouse
@@ -71,11 +70,8 @@ private:
 };
 
 /**
- * "3D view" of the inspector (left pane): the cycle drawn in 3D around the ego vehicle.
- * LiDAR sweep (colour = height or intensity), fused PMOI objects as translucent boxes with heading,
- * velocity (x 0.7 s) and ID, radar detections coloured by Doppler (radial velocity over ground:
- * blue approaching, red receding, grey static), BEVFusion boxes, camera detections as rays,
- * nuScenes ground truth (green), camera frustums. Detections linked to the selected object are white.
+ * "3D view" of the inspector (left pane): the cycle as a driver display around the ego vehicle. Road markings, driven path
+ * (yellow = gap to the next vehicle too small), the fused objects (PMOI) as vehicle shapes, speed and lane-departure warning.
  */
 class SFusion3DView : public SCompoundWidget
 {
@@ -84,15 +80,12 @@ public:
 	SLATE_ARGUMENT(TWeakObjectPtr<AFusion3DScene>, Scene)
 	SLATE_ATTRIBUTE(int32, Frame)
 	SLATE_ATTRIBUTE(int32, SelectedId)
-	SLATE_ATTRIBUTE(int32, WindowCycles)
-	SLATE_ATTRIBUTE(TArray<int32>, ChosenRows)
 	SLATE_EVENT(FOnObjectPicked3D, OnObjectPicked)
 	SLATE_END_ARGS()
 
 	void Construct(const FArguments& InArgs);
 
 private:
-	TSharedRef<SWidget> MakeToggle(const FText& Label, const FText& Tip, bool FScene3DOptions::* Member);
 	TWeakObjectPtr<AFusion3DScene> Scene;
 	TSharedPtr<FFusion3DViewState> State;
 };

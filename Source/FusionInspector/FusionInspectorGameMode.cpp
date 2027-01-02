@@ -24,7 +24,7 @@
 
 AFusionInspectorGameMode::AFusionInspectorGameMode()
 {
-	DefaultPawnClass = nullptr;      // UI application: no pawn; the 3D view uses its own scene-capture actor
+	DefaultPawnClass = nullptr;      // UI application: no pawn; the 3D view is painted with Slate
 }
 
 void AFusionInspectorGameMode::BeginPlay()
@@ -128,9 +128,9 @@ void AFusionInspectorGameMode::BeginPlay()
 			UE_LOG(LogFusionInspector, Log, TEXT("No calibration data at %s (run Tools/export_calib.py): calibration tab hidden"), *CalibPath);
 		}
 
-		// 3D view: LiDAR sweeps, ground truth and sensor rig from <data set folder>/Scene3D if it exists, else from
+		// 3D view: ego vehicle, annotations and road data from <data set folder>/Scene3D if it exists, else from
 		// <Project>/Data/Scene3D (shared by the nuScenes data sets), or -Scene3D=<folder|json>. Without a file for this
-		// scene the 3D view still shows the fused objects and the detections of the data set.
+		// scene the 3D view still shows the fused objects.
 		FString ScenePath = FPaths::Combine(DataDir, TEXT("Scene3D"));
 		if (!IFileManager::Get().DirectoryExists(*ScenePath))
 		{
@@ -161,10 +161,14 @@ void AFusionInspectorGameMode::BeginPlay()
 				UE_LOG(LogFusionInspector, Log, TEXT("3D scene data belongs to \"%s\", not to \"%s\": not used"), *Scene3D->Scene, *Dataset->Scene);
 				Scene3D.Reset();
 			}
+			else
+			{
+				Scene3D->LoadDrive(FPaths::Combine(FPaths::GetPath(ScenePath), TEXT("drive.json")));   // optional
+			}
 		}
 		else
 		{
-			UE_LOG(LogFusionInspector, Log, TEXT("No 3D scene data at %s (run Tools/export_scene3d.py): 3D view without LiDAR / ground truth"), *ScenePath);
+			UE_LOG(LogFusionInspector, Log, TEXT("No 3D scene data at %s (run Tools/export_scene3d.py): 3D view with the fused objects only"), *ScenePath);
 		}
 		FActorSpawnParameters SpawnParams;
 		SpawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
@@ -174,7 +178,7 @@ void AFusionInspectorGameMode::BeginPlay()
 			Scene3DActor->SetData(Dataset, Scene3D);
 		}
 
-		Inspector = SNew(SFusionInspector).Dataset(Dataset).MediaPlayer(MediaPlayer).MediaTexture(MediaTexture).SampleQueue(SampleQueue)
+		Inspector = SNew(SFusionInspector).Dataset(Dataset).MediaPlayer(MediaPlayer).MediaTexture(MediaTexture).MediaSource(MediaSource).SampleQueue(SampleQueue)
 			.Calibration(Calib)
 			.Scene3D(Scene3DActor);
 		RootWidget = Inspector;
