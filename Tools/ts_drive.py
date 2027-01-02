@@ -111,7 +111,7 @@ def lane_departure(strips, ego):
 def main():
     P = json.load(gzip.open(sys.argv[1], 'rt')); B = c.Tables(); out = []; n = len(P['scenes'])
     for pos in range(n):
-        I, N, S, H, O, t0 = road_map(B, P, sys.argv[2], pos); mk, _ = markings(I, N); idx = np.arange(len(S)); strips = []
+        I, N, S, H, O, t0 = road_map(B, P, sys.argv[2], pos); np.savez_compressed(f"{sys.argv[2]}/road_{P['scenes'][pos][0][-8:]}.npz", I=I, N=N, S=S, H=H); mk, _ = markings(I, N); idx = np.arange(len(S)); strips = []
         for kind, p in mk:
             j = p[:, 0]; C = np.c_[np.interp(j, idx, S[:, 0]), np.interp(j, idx, S[:, 1])]; h = np.interp(j, idx, H); W = C + p[:, 1:2] * np.c_[-np.sin(h), np.cos(h)]
             # keep a point only where the strip bends by more than 4 cm (at most every 10 m: the view fades with distance)

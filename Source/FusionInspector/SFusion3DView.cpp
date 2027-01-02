@@ -177,7 +177,7 @@ int32 SFusion3DViewport::OnPaint(const FPaintArgs& Args, const FGeometry& Allott
 	}
 	Write(S->GetInfoText(), FVector2D(10.f, 8.f), 10, true, InkDim);
 	Write(Content.Strips.Num() > 0
-		? TEXT("Lane markings: mapped from LiDAR reflectivity (whole recording)   Path: driven in the next 5 s, yellow = gap to the dark vehicle too small")
+		? TEXT("Lane markings: fused from LiDAR and camera (whole recording)   Path: driven in the next 5 s, yellow = gap to the dark vehicle too small")
 		: TEXT("No lane markings or driven path in this data set"), FVector2D(10.f, Size.Y - 20.f), 8, false, InkDim);
 	return LayerId;
 }
